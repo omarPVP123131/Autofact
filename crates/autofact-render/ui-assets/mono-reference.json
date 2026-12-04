@@ -1,0 +1,14 @@
+{
+  "family": "\"JetBrains Mono\", SFMono-Regular, Consolas, \"Liberation Mono\", Menlo, monospace",
+  "sizes": [
+    9.5,
+    10,
+    11,
+    12,
+    14,
+    23
+  ],
+  "glyphs": 1560,
+  "sha256": "98d5dfcbb02f4f198537070035e369dd8518d6f505aa45fcb2d429ca43469ead",
+  "note": "Browser fallback font rasterization; provenance, not a parity certificate."
+}

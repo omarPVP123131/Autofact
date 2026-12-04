@@ -1,0 +1,11 @@
+{
+  "source": "crates/autofact-web/static/index.template.html",
+  "sha256": "8b671a708832bc1fb20dfde65b5b45bf08ff57ede1ede2867f840c41c460f528",
+  "glyphs": 2580,
+  "icons": 27,
+  "referenceViewport": [
+    1100,
+    820
+  ],
+  "note": "Asset provenance only; NOT a claim of pixel parity."
+}

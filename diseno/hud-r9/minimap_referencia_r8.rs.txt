@@ -1,0 +1,105 @@
+    pub fn pack_minimap(&self, out: &mut [u8]) {
+        let total = MINIMAP_W * MINIMAP_H;
+        if out.len() < total {
+            return;
+        }
+        let (x0, y0) = self.minimap_origin();
+
+        #[inline]
+        fn cell_radar_code(world: &World, gx: i32, gy: i32) -> (u8, u8) {
+            // Devuelve `(codigo, prioridad)` para que una máquina o veta nunca quede oculta en muestreo 2×2!
+            if (-4..=-1).contains(&gx) && (8..=11).contains(&gy) {
+                return (20, 100); // Baliza Orbital EV-07
+            }
+            if world.procedural_planet && !world.is_chunk_explored(ChunkCoord::from_cell(gx, gy)) {
+                return (0, 0); // Niebla no explorada
+            }
+            if let Some(id) = world.entity_at(gx, gy) {
+                if let Some(b) = world.belts.get(id) {
+                    let c = match b.item {
+                        None => 3,
+                        Some(ItemType::Ore) | Some(ItemType::CopperOre) | Some(ItemType::Coal) => 4,
+                        _ => 4,
+                    };
+                    return (c, 45);
+                } else if world.undergrounds.get(id).is_some() {
+                    return (13, 55);
+                } else if world.inserters.get(id).is_some() {
+                    return (14, 50);
+                } else if let Some(m) = world.miners.get(id) {
+                    let has_vein = !world.require_veins || world.resource_at(gx, gy).is_some();
+                    let jammed = m.timer >= m.interval * 0.99;
+                    return (if has_vein && !jammed { 6 } else { 7 }, 80);
+                } else if let Some(sm) = world.smelters.get(id) {
+                    let working = sm.timer > 0.001 && sm.output_plates < 6;
+                    return (if working { 8 } else { 9 }, 85);
+                } else if world.assemblers.get(id).is_some() {
+                    return (16, 85);
+                } else if world.labs.get(id).is_some() {
+                    return (12, 90);
+                } else if world.power_poles.get(id).is_some() {
+                    return (21, 70);
+                } else if world.depots.get(id).is_some() {
+                    return (26, 95);
+                } else if world.coal_generators.get(id).is_some() {
+                    return (22, 92);
+                } else if world.splitters.get(id).is_some() {
+                    return (10, 75);
+                } else if world.silos.get(id).is_some() {
+                    return (11, 88);
+                }
+            }
+            if let Some(v) = world.resource_at(gx, gy) {
+                let c = match v {
+                    ItemType::CopperOre => 15,
+                    ItemType::Coal => 19,
+                    _ => 5,
+                };
+                return (c, 65);
+            }
+            if let Some(prop) = world.prop_at_cell(gx, gy) {
+                match prop.kind {
+                    PropKind::OrbitalWreck => return (23, 84),
+                    PropKind::MineralBoulder => return (25, 42),
+                    PropKind::XenoTree => return (24, 24),
+                    PropKind::BioShrub | PropKind::RockOutcrop => {}
+                }
+            }
+            if world.has_slab(gx, gy) {
+                return (2, 20);
+            }
+            let bc = match world.biome_at(gx, gy) {
+                BiomeKind::BasaltSteppe => 1,
+                BiomeKind::OchreBadlands => 17,
+                BiomeKind::CarbonBasin => 18,
+            };
+            (bc, 10)
+        }
+
+        for my in 0..MINIMAP_H {
+            let base_gy = y0 + (my as i32) * MINIMAP_CELL_STEP;
+            for mx in 0..MINIMAP_W {
+                let base_gx = x0 + (mx as i32) * MINIMAP_CELL_STEP;
+                let mut best_code = 0u8;
+                let mut best_prio = 0u8;
+                for sy in 0..MINIMAP_CELL_STEP {
+                    for sx in 0..MINIMAP_CELL_STEP {
+                        let (code, prio) = cell_radar_code(&self.world, base_gx + sx, base_gy + sy);
+                        if prio >= best_prio {
+                            best_prio = prio;
+                            best_code = code;
+                        }
+                    }
+                }
+                out[my * MINIMAP_W + mx] = best_code;
+            }
+        }
+        for (_, tr) in self.world.trucks.iter() {
+            let mx = (tr.x.floor() as i32 - x0).div_euclid(MINIMAP_CELL_STEP);
+            let my = (tr.y.floor() as i32 - y0).div_euclid(MINIMAP_CELL_STEP);
+            if mx >= 0 && my >= 0 && mx < MINIMAP_W as i32 && my < MINIMAP_H as i32 {
+                out[my as usize * MINIMAP_W + mx as usize] = 27;
+            }
+        }
+    }
+

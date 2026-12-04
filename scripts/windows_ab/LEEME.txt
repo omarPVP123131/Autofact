@@ -1,0 +1,92 @@
+AUTOFACT — COMPARACION WINDOWS HUD A/B — EXPERIMENTAL
+===================================================
+Este es el kit NUEVO, no el ZIP de fuentes ni los pilotos 00/01/02 anteriores.
+No instala ni sustituye Alpha13/r7. No ejecutes los EXE directamente.
+
+QUE HACER
+---------
+1. Extrae TODO el ZIP en una carpeta NUEVA y local, separada de tus partidas,
+   Alpha13 y pruebas previas. No ejecutar desde la vista comprimida.
+2. Cierra otras ventanas de Autofact, juegos, grabadores y tareas pesadas.
+   Mantén el mismo monitor, DPI, energía y VSync. Sin Escritorio remoto/VM
+   si buscas medir el PC físico. No cambies controladores para esta prueba.
+3. Doble clic en 01_COMPARAR_HUD_AB.cmd. NO como administrador.
+4. Tras 8 segundos de cuenta atrás, NO uses ratón/teclado ni cambies de
+   ventana. Duración orientativa 15–20 minutos; puede aumentar en otro PC.
+5. Al terminar, revisa y devuelve el ZIP NUEVO:
+      resultados\<sesion>-PARA-COMPARTIR.zip
+   No envíes toda la carpeta ni tus partidas. Si falla, conserva el ZIP
+   parcial y comparte el mensaje. No se rellenan ejecuciones faltantes.
+
+00_VERIFICAR_AB.cmd es opcional para diagnóstico: sólo dos perfiles A/B.
+NO sustituye la comparación completa. No necesitas ejecutarlo antes del 01.
+
+QUE SE COMPARA
+--------------
+A: referencia recompilada para esta comparación.
+B: candidato con búsqueda del radar optimizada.
+AMBOS se construyeron con el mismo compilador, dependencias, opciones y ruta
+fuente. Sólo cambia Session::pack_minimap. A NO es el EXE r7 histórico;
+no comparar directamente sus cifras con una sesión anterior para atribuir
+una mejora a B. El par exacto y sus SHA256 constan en BUILD_PAIR.json.
+
+16 arranques independientes, demo de día fijo en marcha y cámara Ver base:
+- 8 normales sin perfil: orden A-B-B-A / B-A-A-B.
+- 8 con perfil de envío CPU: mismo orden.
+Son cuatro mediciones por variante Y modalidad. Cada una calienta 5 s y mide
+al menos 30 s. No hay noche/pausa en esta batería específica del HUD.
+
+El perfil registra costes por etapa, en particular HUD CPU. Las mediciones
+normales registran throughput. NO mezclar FPS normales con FPS de perfil.
+Se conservan objetivo de 60 FPS y VSync solicitado: un ahorro de CPU puede
+no aumentar los FPS visibles. No desactivarlos ni tocar drivers para el kit.
+
+Completar el piloto sólo confirma la recogida de datos: no acepta por sí
+solo la optimización. Hay que revisar los datos devueltos y las regresiones.
+Las capturas de una simulación en marcha no son una comparación exacta de
+píxeles entre ejecuciones. El gate previo de fuentes sí realizó equivalencia
+controlada; no se atribuye esa certificación a las capturas de este piloto.
+
+AISLAMIENTO / SEGURIDAD / PRIVACIDAD
+-----------------------------------
+Windows10/11 x64, PowerShell5.1+ y OpenGL3.3. No requiere Rust, Python,
+instalación, administrador ni Internet. EXE/scripts sin firma digital:
+no desactives Defender/SmartScreen ni fuerces políticas si hay un bloqueo.
+Comparte el mensaje de bloqueo. Puedes revisar Medir-AB.ps1 y MANIFIESTO.json.
+El .cmd usa ExecutionPolicy Bypass sólo para su proceso, no globalmente.
+Si no deseas esa excepción temporal, detente y pide alternativa manual.
+
+Verifica hashes de todos los archivos y de cada EXE antes de arrancarlo.
+Usa AUTOFACT_DATA_DIR y AUTOFACT_QA_DIR separados por arranque. No busca ni
+importa partidas habituales. Limpia variables AUTOFACT*/LIBGL*/MESA*/GALLIUM
+heredadas sólo en el proceso, y restaura el entorno al finalizar. No cambia
+registro, drivers, energía, monitor ni sincronización. Controla únicamente
+su proceso hijo. Conserva tu corrección de abrir $Game.Handle antes de que
+salga el hijo, más WaitForExit y exigencia estricta de código de salida 0.
+
+Recoge CPU/GPU instaladas, RAM, Windows, driver, resolución y renderer real.
+No pide seriales, nombre de usuario/equipo, red ni dxdiag completo. El log
+OpenGL no prueba utilización de GPU. QA/perfil escriben a disco y añaden
+sobrecarga idéntica por modalidad. No ofrece 1% low, p95 de frame ni GPU timers.
+Los límites de filas de perfil son aproximados frente a las muestras QA.
+
+ZIP para compartir: resúmenes, CSV, estados inicial/final, capturas del cliente
+del juego, log con rutas base sustituidas y procedencia del par. NO incluye
+EXE, partidas ni carpetas datos-aislados. Las capturas podrían contener
+notificaciones superpuestas: revísalas. No hay subidas automáticas.
+
+VALIDACION PREVIA Y LIMITES
+---------------------------
+Ambos EXE se ejecutaron con entrada Win32 en Wine/Mesa, demo, pausa, cámara,
+día fijo, perfil y cierre normal con código0. Suite de tests Windows bajo
+Wine:275 pasados,0fallos,2opt-in ignorados en la ejecución UTF-8 final.
+No equivale a Windows físico ni a probar el piloto completo en PowerShell5.1.
+Parser, puente C# compilado sin Win32 en Linux y pruebas de planes, matemáticas,
+invariantes, scancodes y salida esperada comprobados en PowerShell7 Linux.
+Se conserva la corrección del handle aportada por el usuario en el piloto
+anterior; el flujo nuevo de16arranques todavía requiere validación física.
+Los logs de preparación explican intentos fallidos de harness y revalidación;
+no se convierten retroactivamente en PASS.
+
+La r9 sigue experimental. Ningún porcentaje de ahorro local se presenta
+como mejora ya obtenida en tu RTX. Alpha13 y r7 permanecen intactos.

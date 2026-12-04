@@ -1,0 +1,26 @@
+[package]
+name = "autofact-render"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+authors.workspace = true
+description = "Render y sesión de Autofact (framebuffer puro + backend minifb opcional)"
+
+[features]
+default = ["gpu-window", "window"]
+window = ["dep:minifb"]
+gpu-window = [
+    "window",
+    "dep:glow",
+    "dep:glutin",
+    "dep:raw-window-handle",
+]
+
+[dependencies]
+autofact-core = { path = "../autofact-core" }
+autofact-assets = { path = "../autofact-assets" }
+font8x8 = "0.3"
+minifb = { version = "0.27", optional = true }
+glow = { version = "0.18", optional = true }
+glutin = { version = "0.32", optional = true }
+raw-window-handle = { version = "0.6", optional = true }

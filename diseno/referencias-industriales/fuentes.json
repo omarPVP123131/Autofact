@@ -1,0 +1,20 @@
+[
+  {
+    "file": "factorio-oficial.jpg",
+    "image_url": "https://www.factorio.com/static/img/screenshots/screenshot-1.jpg",
+    "source": "https://www.factorio.com/presskit",
+    "use": "visual reference only; not game textures"
+  },
+  {
+    "file": "satisfactory-3.jpg",
+    "image_url": "https://img2.storyblok.com/fit-in/1400x0/filters:format(jpeg)/f/110098/1920x1080/f37fc78f67/satisfactory_10_screenshot_3.jpg",
+    "source": "https://www.satisfactorygame.com/",
+    "use": "visual reference only; not game textures"
+  },
+  {
+    "file": "satisfactory-8.jpg",
+    "image_url": "https://img2.storyblok.com/fit-in/1400x0/filters:format(jpeg)/f/110098/1920x1080/b70d064ecb/satisfactory_10_screenshot_8.jpg",
+    "source": "https://www.satisfactorygame.com/",
+    "use": "visual reference only; not game textures"
+  }
+]

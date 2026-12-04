@@ -1,0 +1,13 @@
+[package]
+name = "autofact-core"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+authors.workspace = true
+description = "Núcleo de simulación determinista de Autofact (ECS propio, sin deps externas)"
+
+[dependencies]
+
+[[bin]]
+name = "autofact-headless"
+path = "src/bin/headless.rs"

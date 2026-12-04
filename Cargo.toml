@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/autofact-core",
+    "crates/autofact-render",
+    "crates/autofact-assets",
+    "crates/autofact-game",
+    "crates/autofact-web",
+]
+
+[workspace.package]
+authors = ["Omar Palomares Velasco <119919033+omarPVP123131@users.noreply.github.com>"]
+license = "MIT OR Apache-2.0"
+
+[patch.crates-io]
+minifb = { path = "vendor/minifb" }

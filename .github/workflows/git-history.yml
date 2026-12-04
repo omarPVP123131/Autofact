@@ -1,0 +1,35 @@
+name: Git history backup
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Create and independently restore Git history bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p backup
+          git bundle create backup/autofact-history.bundle --all
+          git bundle verify backup/autofact-history.bundle
+          git clone --mirror backup/autofact-history.bundle "$RUNNER_TEMP/autofact-history-check"
+          git -C "$RUNNER_TEMP/autofact-history-check" fsck --full
+          test "$(git rev-parse HEAD)" = "$(git -C "$RUNNER_TEMP/autofact-history-check" rev-parse HEAD)"
+          git rev-parse HEAD > backup/HEAD.txt
+          git rev-list --count HEAD > backup/reachable-commit-count.txt
+          (cd backup && sha256sum autofact-history.bundle > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autofact-git-history-${{ github.sha }}
+          path: backup/
+          if-no-files-found: error
+          retention-days: 90

@@ -1,0 +1,19 @@
+[package]
+name = "autofact-web"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+authors.workspace = true
+description = "Preview WebAssembly y servidor HTTP ligero de Autofact (sin dependencias adicionales)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "autofact-web-server"
+path = "src/bin/server.rs"
+
+[dependencies]
+autofact-core = { path = "../autofact-core" }
+autofact-assets = { path = "../autofact-assets" }
+autofact-render = { path = "../autofact-render", default-features = false }

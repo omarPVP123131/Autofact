@@ -1,0 +1,130 @@
+PILOTO V3: CORRECCION DEL CIERRE ESPERADO (MISMO EXE R7)
+======================================================
+El intento v2 del usuario SI midió:1772fotogramas/30.2650247s=58.54943FPS,
+141observacionesQA, demo de día en marcha a1280x720, cámara fija y105entidades.
+El informe original sigue incompleto, no se convierte retroactivamente enPASS.
+Es una sola ventana recuperada, no tres repeticiones ni la batería completa.
+
+El fallo apareció DESPUES: al pulsar Salir sin guardar, el juego pasó aExited
+y Click-Action esperó nuevos fotogramas. Se corrige sólo esa espera para la
+acción de salida; los demás botones conservan sus dos barreras de fotogramas.
+El cierre sigue exigiendo WaitForExit y exitcode0. La medición se escribe
+antes de cerrar, con shutdown_verified=false hasta confirmar el cierre.
+
+AHORA: extrae el ZIP v3 en OTRA carpeta nueva y ejecuta
+01_MEDIR_RENDIMIENTO.cmd. NO hace falta repetir00 para el mismo equipo.
+No uses teclado/ratón durante la batería de12ventanas. Devuelve su ZIPnuevo.
+El lanzador00 sigue disponible como comprobación corta opcional si la deseas;
+02 es perfil opcional y susFPS no se comparan con la batería normal.
+
+Nueva prueba de regresión: se ejecuta la función real Click-Action con APIsOS
+simuladas. Reproduce el fallo antiguo al cerrar, verifica que v3 omite AMBAS
+esperas sólo en salida y conserva espera normal/liberación del ratón.
+No se invocaWin32en esa prueba: ejecución física v3 sigue pendiente.
+Sin cambios de EXE/guardados/reglas/Alpha13; se conserva el teclado corregidov2.
+
+AUTOFACT · PRUEBA LOCAL WINDOWS / GPU · CANDIDATA R7 CONSERVADA
+===========================================================
+
+1. Extrae TODO el ZIP en una carpeta NUEVA y local (no en Alpha13,
+   ni dentro de OneDrive/sincronización si puedes evitarlo).
+   No ejecutes los archivos desde la vista comprimida del Explorador.
+2. Cierra otras ventanas de Autofact, grabadores, juegos y tareas pesadas.
+   Conecta la laptop a corriente. Mantén la misma configuración de energía,
+   monitor, resolución, escala DPI y VSync durante toda la prueba.
+   Si usas Escritorio remoto o una VM, indícalo al devolver el resultado.
+3. Doble clic en 01_MEDIR_RENDIMIENTO.cmd. NO ejecutar como administrador.
+   Requiere Windows 10/11 x64, Windows PowerShell 5.1+ y OpenGL 3.3 funcional.
+   No requiere Python, Rust, drivers nuevos ni conexión a Internet.
+4. Tras la cuenta atrás de 8 segundos, NO uses ratón/teclado ni cambies
+   de ventana. El piloto opera sólo su sesión del juego. Duración orientativa:
+   10–15 minutos; puede aumentar en equipos lentos. Cierra el juego para cancelar.
+5. Al terminar aparecerá la ruta a resultados\...-PARA-COMPARTIR.zip.
+   Revisa ese ZIP y adjúntalo aquí. No envíes toda la carpeta ni tus partidas.
+   Si falla, envía el ZIP parcial si existe y el mensaje visible. No se
+   convierte una ejecución incompleta en PASS ni se rellenan mediciones.
+
+SI WINDOWS AVISA
+----------------
+El EXE experimental y los scripts no tienen firma digital. No desactives
+Defender, SmartScreen o políticas corporativas para ejecutarlos. Verifica
+la procedencia y el SHA256; si una política lo bloquea, comparte el mensaje
+sin forzar permisos. El .cmd aplica ExecutionPolicy Bypass sólo a ese proceso
+PowerShell; NO cambia la política global. Puedes revisar Medir-PC.ps1 antes.
+Si no deseas esa excepción temporal, detente y pide una alternativa manual.
+
+QUÉ HACE
+--------
+Usa exactamente el EXE r7 ya archivado, sin recompilarlo ni activar el
+experimento r8. Comprueba SHA256 del EXE y los archivos del paquete.
+
+12 arranques independientes: 3 repeticiones de cada combinación:
+  día fijo en marcha / día fijo en pausa /
+  noche fija en marcha / noche fija en pausa.
+Invierte el orden en la segunda ronda para reducir algo la deriva térmica;
+no la elimina ni demuestra significación estadística. Cada arranque usa el
+demo original, cámara «Ver base»/Focus, 5 s de calentamiento y >=30 s medidos.
+La ventana solicita cliente1280x720; en pantallas menores se ajusta al área
+útil (mínimo800x450). La resolución real queda registrada y debe coincidir
+en todos los arranques. No es una comparación contra Linux a1920x1080.
+
+No hace falta jugar ni preparar una fábrica: usa la fábrica de prueba y sus
+reglas demo, no progresión con costes. No certifica todas las fábricas/cámaras.
+
+Lee contadores QA de fotogramas cada~200ms y calcula throughput total por
+ventana, mediana/mínimo/máximo de3muestras por condición. Esos intervalos de
+lectura NO son tiempos de fotograma: no se calculan p95, 1% lows ni latencia.
+El puente QA escribe a disco y añade sobrecarga; debe mantenerse igual en
+comparaciones futuras. Comprueba cámara, viewport, entidades, pausa y mundo
+inmóvil cuando corresponde. Aborta si pierde foco o se estanca el contador.
+Guarda una captura de la región cliente DESPUÉS de cada ventana medida.
+
+Recoge nombres/modelos CPU y GPU, versión/fecha de controlador, RAM y versión
+Windows; no solicita números de serie, nombre de equipo/usuario, red ni dxdiag
+completo. CIM enumera adaptadores instalados: el log OpenGL identifica el
+renderer usado, pero no equivale a utilización GPU ni prueba de GPU dedicada.
+Si cae al respaldo CPU, aborta; renderers software GL pueden arrancar y deben
+identificarse al analizar el log. No se proclama GPU física por tener FPS.
+VSync lo solicita el juego: puede limitar FPS al refresco. No se cambia.
+
+OPCIONAL, SÓLO DESPUÉS DE LA PRUEBA NORMAL
+---------------------------------------
+02_PERFIL_OPCIONAL.cmd mide el demo de día en marcha en2modos separados:
+envío CPU y pared serializada con glFinish en cada frontera. Recoge CSV por
+etapa (simulación, empaquetado, upload, sombras, mundo, partículas, HUD, QA,
+presentación y ventana). Cada modo calienta5s y mide>=30s.
+
+NO compares sus FPS con los de la prueba normal. glFinish altera el
+solapamiento y mide CPU+espera GL, NO tiempo puro GPU ni timestamps GPU.
+En envío CPU las esperas pendientes pueden aparecer en etapas posteriores.
+Los límites de filas del perfil se observan en el archivo: son aproximados
+por buffering; no sincronización exacta con fotogramas QA. Tiene su ZIP propio.
+
+AISLAMIENTO / PRIVACIDAD
+-----------------------
+Cada arranque fija AUTOFACT_DATA_DIR dentro de su carpeta de resultados y
+AUTOFACT_QA_DIR aparte. No importa, busca ni copia partidas habituales. Limpia
+variables heredadas AUTOFACT*/LIBGL*/MESA*/GALLIUM_DRIVER sólo para el proceso y
+las restaura al terminar. No toca registro, controladores, energía ni VSync.
+Sólo controla/cierra el proceso hijo que acaba de crear. Nunca uses el EXE
+directo si quieres conservar estas garantías de aislamiento.
+
+El ZIP para compartir contiene resultados, muestras CSV, estados QA inicial/
+final, perfil opcional, capturas y log del motor con rutas base sustituidas.
+NO incluye datos-aislados, guardados ni stdout bruto. Las capturas son de la
+región del juego, pero podrían contener una notificación superpuesta: revísalas.
+No hay ninguna subida automática. Puedes borrar resultados después de enviarlos.
+
+ESTADO DE VALIDACIÓN DEL PAQUETE
+-------------------------------
+Preparación comprobada en Linux con PowerShell7: análisis sintáctico,
+compilación del puente C#/Win32 sin invocar Win32, self-tests de matemáticas
+y rechazos por invariantes, hashes/estructuraZIP. Compatibilidad escrita para
+PowerShell5.1, pero NO ejecutada allí ni sobre Windows/GPU física al prepararlo.
+La validación de entrada, DPI, ventana y OpenGL en TU equipo sigue pendiente.
+La r7 sigue experimental, Alpha13 no se modifica y no se entrega Alpha14.
+
+SHA256 EXE r7:
+62df4aa01f1f61749edca544eaa4c2a33f71d14fa3947e5eab417ec6c8c86904
+Procedencia: ZIP Windows r7 de Drive ya entregado. Su MD5:
+0d7a305bb0b987b8c8be29575dc3d37d

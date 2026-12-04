@@ -1,0 +1,16 @@
+[package]
+name = "autofact-game"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+authors.workspace = true
+description = "Binario del juego Autofact: une core + render + assets"
+
+[[bin]]
+name = "autofact"
+path = "src/main.rs"
+
+[dependencies]
+autofact-core = { path = "../autofact-core" }
+autofact-render = { path = "../autofact-render" }
+autofact-assets = { path = "../autofact-assets" }

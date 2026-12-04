@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Fail-closed alpha.12 packaging. No upload, no deletion; preserves alpha.11."""
+from pathlib import Path
+import json,hashlib,re,zipfile,struct,io,base64,html
+from PIL import Image
+R=Path(__file__).resolve().parents[1];A=R/'pruebas-alpha12'
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+load=lambda p:json.loads(p.read_text())
+linux=R/'target/release/autofact';win=R/'target/x86_64-pc-windows-gnu/release/autofact.exe'
+for name,count in [('pruebas-linux.txt',218),('pruebas-wine.txt',221)]:
+ s=(A/name).read_text();assert 'test result: FAILED'not in s and sum(map(int,re.findall(r'test result: ok\. (\d+) passed; 0 failed;',s)))==count
+assert not(A/'formato.txt').read_text().strip()
+for name in ['check-sin-ventana.txt','check-cpu-windows.txt','compilacion-linux.txt','compilacion-windows.txt']:
+ s=(A/name).read_text();assert 'Finished'in s and 'error:'not in s
+primary=[('construccion-linux-final-03',linux),('construccion-winegl-entrega',win),('construccion-winecpu-entrega',win)]
+reg=[('diagnostico-linux',linux,25,9),('guia-wine-entrega',win,24,10),('escala-winecpu-entrega',win,36,16),('puertos-linux',linux,16,6),('accesibilidad-linux',linux,16,5)]
+accepted={}
+for folder,binary,count,nshots in [(f,b,32,10)for f,b in primary]+reg:
+ d=load(A/folder/'resultados.json');assert d['passed']and d['binary_sha256']==sha(binary)and len(d['checks'])==count and len(d['screenshots'])==nshots and not(A/folder/'FALLO.txt').exists(),folder
+ for f in d['screenshots']:assert(A/folder/f).is_file()
+ accepted[folder]=d
+folder='ciclo-wine-entrega';d=load(A/folder/'ventana-resultados.json');assert d['passed']and 'alpha.12'in d['version']and d['process_launches']==6 and d['opengl_windows_verified']==5 and d['cpu_windows_verified']==1;accepted[folder]=d
+replay=load(A/'replay-comparado.json');assert replay['passed']and replay['current_platform_map_matches']==186 and replay['historical_observation_matches']==186 and replay['trace_matches']==8 and len(replay['intentional_generation_delta'])==13
+fallback=R/'releases/autofact-native-alpha.11-windows-x86_64.zip';assert sha(fallback)=='f3aa3443daa1a795b3806903e07d0b6d3ebd5159a5452d9ba607ae0d279e3608'
+old=load(R/'pruebas-alpha11/estado.json')['source_sha256'];assert all(sha(R/p)==h for p,h in old.items()if p.startswith('crates/autofact-core/'))
+p='crates/autofact-render/src/lib.rs';assert sha(R/p)==old[p]
+sources=[]
+for root in ['crates','vendor','scripts','.github']:sources.extend(p for p in(R/root).rglob('*')if p.is_file()and '__pycache__'not in p.parts)
+sources.extend(R/p for p in ['Cargo.toml','Cargo.lock','LEEME_CONSTRUCCION_ALPHA12.md','QA_AUTONOMO.md'])
+state={'version':'0.9-native-alpha.12','windows_executable_sha256':sha(win),'linux_executable_sha256':sha(linux),'rust_linux_tests':218,'rust_windows_tests_under_wine':221,'new_unit_tests_since_alpha11':14,'construction_checks_per_configuration':32,'construction_configurations':[f for f,_ in primary],'construction_process_launches':6,'construction_screenshots':30,'accepted_evidence':list(accepted),'superseded_or_failed_attempts_not_accepted':sorted(p.name for p in A.iterdir()if p.is_dir()and p.name not in accepted and p.name!='replay'),'replay_current_platform_matches':186,'replay_historical_observation_matches':186,'trace_matches':8,'historical_generated_vein_deltas':13,'core_simulation_rules_changed':False,'map_format_changed':False,'session_lib_changed':False,'alpha11_package_unchanged':True,'belt_route_opt_in':True,'max_route_cells':64,'elbow':'horizontal first','existing_belt_reorientation_in_route':False,'clipboard_contents':'assembler recipe or smelter mode + output direction only','clipboard_persisted':False,'real_windows_verified':False,'physical_gpu_verified':False,'os_dpi_switching_verified':False,'remote_ci_executed':False,'player_qa_performed':False,'unattended_service_installed':False,'windows_unit_locale':'C.UTF-8 (POSIX-locale failures preserved separately)','source_sha256':{p.relative_to(R).as_posix():sha(p)for p in sorted(sources)}}
+(A/'estado.json').write_text(json.dumps(state,ensure_ascii=False,indent=2)+'\n')
+parts=['''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Autofact · alpha.12 · construcción intencional</title><style>*{box-sizing:border-box}body{margin:0;background:#0c151f;color:#e0eaf0;font:16px/1.65 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:38px 22px}h1{font-size:44px;line-height:1.1}h2{color:#ffc17d}section,figure{background:#14232e;border:1px solid #304758;border-radius:12px;padding:22px;margin:22px 0}figure{padding:12px}img{display:block;width:100%;border-radius:6px}figcaption{padding:12px;color:#f3c698}b,.tag{color:#7ee3d2}code{overflow-wrap:anywhere}small{color:#a4becc}li{margin:7px 0}</style><main><p class="tag">AUTOFACT · ESCRITORIO NATIVO · ALPHA.12</p><h1>Previsualiza el tramo.<br>Copia los ajustes.<br>Conecta con claridad.</h1><p>Ergonomía de construcción sobre la simulación existente. Sin máquinas nuevas, sin cambiar reglas productivas ni el formato de partidas. Capturas de la aplicación real operada por teclado y ratón del sistema; no son maquetas.</p><section><b>218 / 221</b> pruebas Rust · Linux / Windows-target bajo Wine<br><b>32 checks × 3 configuraciones</b> del piloto de construcción<br><b>6 procesos · 30 capturas</b> del piloto específico<br><b>186 estados · 8 trazas</b> iguales entre plataformas</section><h2>Un tramo, una decisión</h2><p>Activa «Tramo: SÍ» con Cinta seleccionada. Mantén el ratón, mira la geometría y el coste agregado, y suelta para construir. Antes de soltar no se modifica el mundo. Un obstáculo, una cinta existente o presupuesto insuficiente rechaza todo: no deja una obra a medias ni cobra parcialmente. El modo inmediato anterior sigue disponible y es el predeterminado.</p>''']
+def figure(folder,file,title):
+ im=Image.open(A/folder/file).convert('RGB');im.thumbnail((980,760));b=io.BytesIO();im.save(b,format='JPEG',quality=83)
+ parts.append('<figure><img alt="'+html.escape(title)+'" src="data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()+'"><figcaption>'+html.escape(title)+' · captura nativa reducida.</figcaption></figure>')
+gpu='construccion-winegl-entrega';cpu='construccion-winecpu-entrega'
+figure(gpu,'03-tramo-listo.png','Cinco cintas orientadas al este; coste total 5 placas y disponibles 8 · Wine/OpenGL Mesa · escala 150 %')
+figure(gpu,'01-tramo-rechazado.png','Nueve celdas libres, ocho placas: presupuesto agregado insuficiente; ni gasto ni colocación parcial')
+parts.append('''<h2>No construir al atravesar la interfaz</h2><p>Cruzar un control o panel cancela el gesto completo y exige soltar el ratón para empezar otro. Escape, cambio de herramienta, modo o partida también cancelan. Redimensionar cancela por seguridad, cubierto por unidad. El piloto OS mantuvo el botón durante el cruce de Sistema, volvió al mundo y soltó: ninguna cinta apareció y el menú no se abrió accidentalmente.</p><p>Límite 64 celdas. Codo horizontal-primero, no enrutamiento automático; dirección final capturada al comenzar. El piloto verifica además el codo y su flecha de giro, cancelándolo después con Escape.</p><h2>Copiar receta, no inventarios</h2><p>«Copiar ajustes» captura receta de ensambladora o modo de horno y orientación. En el destino, el inspector muestra qué se pegará y por qué puede estar bloqueado. «Pegar ajustes» es la confirmación explícita. Se conservan origen, inventarios, progreso, nivel y pausa. Cambiar receta/modo de una máquina cargada o trabajando se rechaza; misma receta puede rotar sin vaciarla. El portapapeles no se serializa.</p>''')
+figure(gpu,'06-ajustes-aplicados.png','Engranaje y salida S aplicados a una ensambladora vacía; confirmación persistente dentro del inspector')
+figure(gpu,'07-no-transfiere-inventario.png','Destino con salida almacenada: pegado de otra receta deshabilitado, sin reembolsar objetos a la mochila')
+parts.append('''<h2>Conexiones fijadas a la selección</h2><p>«Ver conexiones» cierra el inspector y fija entradas, salidas y receptores de la máquina. Mover el cursor no cambia el foco. Escape retira la fijación. La consulta no mueve al ingeniero ni modifica la fábrica.</p><p>Receptor presente no equivale a disponible: se muestra si acepta ahora, está ocupado, falta o hay reglas que revisar. Es un instante, no reserva ni promesa de caudal.</p>''')
+figure(gpu,'08-conexiones-fijadas.png','Horno fijado: S1 encuentra una cinta que acepta ahora; S2 no tiene receptor')
+figure(cpu,'09-conexiones-800.png','Conexiones fijadas tras autoajuste a 800×600 · Wine/CPU 2D · escala efectiva 100 %')
+parts.append('''<h2>La comprobación termina produciendo</h2><p>En cada backend el piloto coloca cinco cintas, comprueba cinco placas gastadas, intenta repetir sobre ellas y verifica que no se giran ni cobran. Después reanuda: ocho placas salen del horno, recorren el tramo y llegan al silo. Se guarda, se cierra y se abre otro proceso. Las placas siguen ahí; herramientas temporales y portapapeles no persisten.</p>''')
+figure(gpu,'10-produccion-real.png','Cadena ejecutándose después del tramo confirmado; ocho placas entregadas al silo y posterior reapertura verificada')
+parts.append('''<h2>Matriz aceptada y límites</h2><ul><li>Construcción: Linux/OpenGL Mesa, Windows-Wine/OpenGL Mesa y Windows-Wine/CPU, 32 checks por configuración.</li><li>Diagnóstico: 25 checks Linux; guía previa: 24 Wine; escala: 36 Wine/CPU; puertos: 16 Linux; accesibilidad: 16 Linux.</li><li>Ciclo de vida: seis procesos Wine, cinco ventanas GL y una CPU.</li><li>Replay: 186 estados actuales y observaciones históricas, ocho trazas; trece diferencias históricas acotadas a GENERATED/VEIN.</li><li>Catorce unidades nuevas: geometría/coste/rechazo, cancelación UI/Escape/resize, portapapeles, inventarios, metal, mínimo de nivel, serialización y fijación.</li></ul><section><b>No certifica Windows físico, GPU real, DPI del SO ni rendimiento.</b><p>No se ejecutó CI remoto ni QA del jugador. No se repitieron todos los recorridos antiguos de atlas/HUD. Copia de horno, guarda de nivel mínimo y cancelación por redimensionado tienen pruebas unitarias; el piloto OS de copiado usa ensambladoras. Las recetas actuales permiten nivel 1; la prueba del mínimo usa nivel 0 sintético para ejercitar la guarda.</p><p>Los intentos fallidos no se presentan como PASS. El piloto inicial acertaba bajo UI o dependía de la inercia de cámara CPU: se corrigió a selección por el aviso real. El recibo se verifica antes de que F5 lo reemplace. El target Windows necesita UTF-8 en este Wine para una prueba de ruta Unicode; fallos POSIX serial/paralelo conservados en respaldo. La última recompilación Windows cambió el hash del PE: todos los pilotos Wine aceptados se repitieron sobre el EXE final.</p><p>Sin servicio permanente ni sincronización automática de partidas. Core, Session y formato intactos por hash frente a alpha.11. Se mantiene su ZIP sin cambios como alternativa.</p></section><small>Windows EXE SHA256: <code>'''+sha(win)+'''</code><br>Linux ELF SHA256: <code>'''+sha(linux)+'''</code><br>Manifiestos y reproducción: ESTADO.json · QA_AUTONOMO.md.</small></main></html>''')
+(A/'INFORME_QA_ALPHA12.html').write_text(''.join(parts))
+raw=win.read_bytes();pe=struct.unpack_from('<I',raw,0x3c)[0];assert raw[:2]==b'MZ'and raw[pe:pe+4]==b'PE\0\0'and struct.unpack_from('<H',raw,pe+4)[0]==0x8664 and struct.unpack_from('<H',raw,pe+24+68)[0]==2
+name='autofact-native-alpha.12-windows-x86_64';members={'Autofact.exe':raw,'LEEME.md':(R/'LEEME_CONSTRUCCION_ALPHA12.md').read_bytes(),'LEEME_DIAGNOSTICO_ALPHA11.md':(R/'LEEME_DIAGNOSTICO_ALPHA11.md').read_bytes(),'LEEME_GUIA_ALPHA10.md':(R/'LEEME_GUIA_ALPHA10.md').read_bytes(),'LEEME_ESCALA_ALPHA9.md':(R/'LEEME_ESCALA_ALPHA9.md').read_bytes(),'QA_AUTONOMO.md':(R/'QA_AUTONOMO.md').read_bytes(),'ESTADO.json':(A/'estado.json').read_bytes(),'INFORME_QA.html':(A/'INFORME_QA_ALPHA12.html').read_bytes(),'Iniciar-CPU.cmd':b'@echo off\r\nstart "" "%~dp0Autofact.exe" --cpu\r\n','pruebas/replay-comparado.json':(A/'replay-comparado.json').read_bytes()}
+for folder in accepted:
+ f='ventana-resultados.json'if folder.startswith('ciclo-')else'resultados.json';members['pruebas/'+folder+'/'+f]=(A/folder/f).read_bytes()
+with zipfile.ZipFile(fallback)as z:
+ for p in z.namelist():
+  if '/licencias/'in p and not p.endswith('/'):members['licencias/'+p.split('/licencias/',1)[1]]=z.read(p)
+assert any(p.startswith('licencias/')for p in members)
+members['SHA256SUMS.txt']=''.join(hashlib.sha256(b).hexdigest()+'  '+p+'\n'for p,b in sorted(members.items())).encode()
+release=R/'releases'/(name+'.zip')
+with zipfile.ZipFile(release,'w',zipfile.ZIP_DEFLATED,compresslevel=9)as z:
+ for p,b in sorted(members.items()):z.writestr(name+'/'+p,b)
+with zipfile.ZipFile(release)as z:
+ assert z.testzip()is None
+ for line in z.read(name+'/SHA256SUMS.txt').decode().splitlines():
+  h,p=line.split('  ',1);assert hashlib.sha256(z.read(name+'/'+p)).hexdigest()==h
+record={'path':release.relative_to(R).as_posix(),'size':release.stat().st_size,'md5':hashlib.md5(release.read_bytes()).hexdigest(),'sha256':sha(release),'verified_members':len(members)}
+(A/'paquete-verificado.json').write_text(json.dumps(record,indent=2)+'\n');print(json.dumps(record))

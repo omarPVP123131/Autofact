@@ -1,0 +1,14 @@
+[package]
+name = "autofact-assets"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+authors.workspace = true
+description = "Activos de Autofact: paleta, sprites y horneador 3D dimétrico PBR"
+
+[[bin]]
+name = "bake_models3d"
+path = "src/bin/bake_models3d.rs"
+
+[dependencies]
+png = "0.17"

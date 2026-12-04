@@ -1,0 +1,92 @@
+{
+  "source": "crates/autofact-web/static/index.template.html",
+  "sha256": "8b671a708832bc1fb20dfde65b5b45bf08ff57ede1ede2867f840c41c460f528",
+  "styles": [
+    [
+      "BODY",
+      12,
+      400
+    ],
+    [
+      "EYEBROW",
+      10,
+      700
+    ],
+    [
+      "CARD_EYEBROW",
+      9,
+      700
+    ],
+    [
+      "BADGE",
+      9,
+      600
+    ],
+    [
+      "SMALL",
+      9,
+      400
+    ],
+    [
+      "COUNTER",
+      11,
+      400
+    ],
+    [
+      "CARD_BOTTOM",
+      11,
+      600
+    ],
+    [
+      "BUTTON",
+      13,
+      600
+    ],
+    [
+      "PRIMARY",
+      13,
+      700
+    ],
+    [
+      "SECTION",
+      17,
+      600
+    ],
+    [
+      "STOCK",
+      17,
+      700
+    ],
+    [
+      "TREE",
+      22,
+      550
+    ],
+    [
+      "HEADER",
+      23,
+      650
+    ],
+    [
+      "MAINTENANCE",
+      11,
+      600
+    ],
+    [
+      "HEADER_SMALL",
+      19,
+      650
+    ],
+    [
+      "TREE_SMALL",
+      19,
+      550
+    ]
+  ],
+  "x_phases": 4,
+  "glyphs": 8320,
+  "kerning_pairs": 4119,
+  "alpha_bytes": 731544,
+  "icons": 10,
+  "note": "Native research typography provenance, not a parity certificate."
+}
