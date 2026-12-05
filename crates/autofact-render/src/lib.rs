@@ -8,6 +8,8 @@
 //! - Tanto el ejecutable nativo (`minifb`) como WebAssembly (`autofact-web`)
 //!   usan exactamente la misma `Session` y el mismo pipeline gráfico.
 
+#[cfg(not(target_arch = "wasm32"))]
+mod action_feedback;
 mod camera;
 mod controls;
 #[cfg(not(target_arch = "wasm32"))]
@@ -203,6 +205,8 @@ pub trait SaveStorage {
 
 /// Sesión interactiva completa (estado de construcción + cámara + mundo simulado).
 pub struct Session {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) belt_feedback: crate::action_feedback::Journal,
     pub(crate) remote_engineer: Option<[f32; 4]>,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) lan_client: bool,

@@ -134,7 +134,12 @@ fn loopback_stamp_installed_with_replica_and_stale_aba_request_rejected() {
     let start = Instant::now();
     loop {
         pump(&mut host, &mut hs, &mut client, &mut cs);
-        if cs.status.contains("rechazada") {
+        if matches!(
+            cs.belt_feedback.latest().map(|e| e.state),
+            Some(crate::action_feedback::State::Finished(Err(
+                autofact_core::BeltActionError::Changed
+            )))
+        ) {
             break;
         }
         assert!(start.elapsed() < Duration::from_secs(5));

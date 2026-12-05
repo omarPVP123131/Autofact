@@ -106,8 +106,15 @@ impl DesktopUi {
             return;
         }
         if s.lan_client {
-            let ok =
-                crate::native_lan::belt_removal::queue(s, g.intent(), revision, expected, g.mode);
+            let ok = matches!(
+                s.submit_belt_action(autofact_core::BeltAction::Remove {
+                    route: g.intent(),
+                    observed_mode: g.mode,
+                    revision,
+                    expected
+                }),
+                crate::session::belt_actions::Submission::Queued
+            );
             let detail = if ok {
                 format!(
                     "Solicitud de retirar {} cintas enviada; aún no confirma ejecución.",
@@ -127,13 +134,19 @@ impl DesktopUi {
                 ok,
             );
         } else {
-            match s.world.remove_belt_route(
-                g.intent(),
-                revision,
-                &expected[..p.cells.len()],
-                g.mode,
-            ) {
-                Ok(n) => {
+            let crate::session::belt_actions::Submission::Finished(result) =
+                s.submit_belt_action(autofact_core::BeltAction::Remove {
+                    route: g.intent(),
+                    observed_mode: g.mode,
+                    revision,
+                    expected,
+                })
+            else {
+                return;
+            };
+            match result {
+                Ok(applied) => {
+                    let n = applied.count;
                     s.emit_sfx(2);
                     self.construction_notice(
                         s,
@@ -142,9 +155,12 @@ impl DesktopUi {
                         true,
                     );
                 }
-                Err(e) => {
-                    self.construction_notice(s, "RETIRADA RECHAZADA", removal_error(e), false)
-                }
+                Err(e) => self.construction_notice(
+                    s,
+                    "RETIRADA RECHAZADA",
+                    super::belt_feedback::error_text(e),
+                    false,
+                ),
             }
         }
     }

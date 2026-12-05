@@ -1,7 +1,13 @@
-//! Host stamp is carried with the installed replica, never a client-local EntityId.
-use crate::{BuildMode, Session};
-use autofact_core::BeltRoute;
-use autofact_net::{BeltRemovalRequest, BeltRouteRequest, Command};
+//! Compatibility entry points; no independent gameplay rules here.
+#[cfg(test)]
+use crate::BuildMode;
+use crate::Session;
+#[cfg(test)]
+use autofact_core::{BeltAction, BeltRoute};
+#[cfg(test)]
+use autofact_net::BeltRouteRequest;
+use autofact_net::{BeltRemovalRequest, Command};
+#[cfg(test)]
 pub(crate) fn queue(
     s: &mut Session,
     route: BeltRoute,
@@ -9,43 +15,18 @@ pub(crate) fn queue(
     expected: [u8; 64],
     mode: BuildMode,
 ) -> bool {
-    let r = BeltRemovalRequest {
-        route: BeltRouteRequest {
-            start: route.start,
-            end: route.end,
-            dir: 0,
-            vertical_first: route.vertical_first,
-            costs: mode == BuildMode::Cost,
+    super::belt_results::queue(
+        s,
+        BeltAction::Remove {
+            route,
+            observed_mode: mode,
+            revision,
+            expected,
         },
-        revision,
-        expected,
-    };
-    if !s.lan_client
-        || s.remote_engineer.is_none()
-        || s.lan_commands.len() >= 8
-        || !r.valid()
-        || s.build_mode != mode
-        || s.lan_topology != revision
-    {
-        s.set_status("Retirada no enviada: réplica cambió, cola llena o tramo inválido; revisa");
-        return false;
-    }
-    s.lan_commands.push(Command::BeltRemoval(r));
-    true
+    )
 }
 pub(super) fn apply(s: &mut Session, r: BeltRemovalRequest) -> bool {
-    if !r.valid() || r.route.costs != (s.build_mode == BuildMode::Cost) {
-        return false;
-    }
-    let route = BeltRoute {
-        start: r.route.start,
-        end: r.route.end,
-        last: crate::Dir::North,
-        vertical_first: r.route.vertical_first,
-    };
-    s.world
-        .remove_belt_route(route, r.revision, &r.expected[..r.len()], s.build_mode)
-        .is_ok()
+    super::belt_results::execute(s, Command::BeltRemoval(r)).is_ok()
 }
 #[cfg(test)]
 #[path = "belt_removal_tests.rs"]

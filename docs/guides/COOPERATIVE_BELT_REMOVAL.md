@@ -1,4 +1,4 @@
-# Retirada segura por tramo · LAN v7
+# Retirada segura por tramo · LAN v8
 
 ## Uso
 
@@ -16,8 +16,8 @@ La vista previa marca con X lo seleccionado, muestra bloqueos y devolución.
 No hay cambios de mundo mientras se sostiene el gesto.
 
 Soltar aplica todo localmente o manda **una solicitud completa al anfitrión**.
-«RETIRADA ENVIADA» significa solicitud, no confirmación de ejecución. El ACK
-LAN y la siguiente réplica reflejan la decisión del anfitrión. El invitado
+El recibo pendiente significa solicitud, no confirmación de ejecución. El resultado
+tipado correlacionado y la siguiente réplica reflejan la decisión del anfitrión. El invitado
 nunca elimina ni acredita materiales por adelantado.
 
 Escape, UI, modales, botón derecho, cambio de herramienta/modo, tamaño, pérdida
@@ -74,7 +74,7 @@ de perder el ACK: revisa la fábrica antes de repetir.
 
 ## Compatibilidad y módulos
 
-**LAN v7**, incompatible con v6 y anteriores: ambos equipos deben actualizarse.
+**LAN v8**, incompatible con v7 y anteriores: ambos equipos deben actualizarse.
 Comando 12: extremos, orden del codo, modo observado, sello u64 y 64 bytes de estados
 (1..8 para las celdas seleccionadas, cero obligatorio en la cola sin usar). Payload
 Request fijo de **100 bytes**, más el prefijo TCP. No hay coordenadas arbitrarias
@@ -88,7 +88,8 @@ Guardados **v11 sin cambios**: no persisten sello, gesto ni modos temporales de 
 - `core/world/belt_removal`: lectura, preflight y retirada atómica; reutiliza
   `BeltRoute` para la geometría y las primitivas de despawn/refund canónicas.
 - `net/belt_removal`: intención acotada sin depender de core.
-- `native_lan/belt_removal`: cola y autoridad, sin tocar controles del anfitrión.
+- `native_lan/belt_results`: adapta comandos/resultados al contrato compartido;
+  `native_lan/belt_removal` conserva un wrapper de compatibilidad.
 - `desktop/belt_removal`: selección observada, presentación y mensajes; comparte
   propiedad/cancelación del gesto con construcción, sin un segundo bucle de entrada.
 
@@ -97,3 +98,5 @@ ABA, desbordamiento, devolución mochila/silo/Sandbox, guardado, cola, cancelaci
 TCP real y sello instalado con la réplica. El piloto nativo usa clics del SO en dos
 procesos Linux bajo Xvfb; no certifica dos PC físicos, GPU, rendimiento, GUI Windows/
 macOS ni audio escuchado.
+
+Resultados, historial y separación de capas: [contrato de acciones](../architecture/BELT_ACTION_RESULTS.md).

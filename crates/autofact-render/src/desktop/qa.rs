@@ -139,6 +139,23 @@ impl DesktopUi {
                 qa_json(&format!("{:?}", s.build_mode))
             ),
         );
+        let action = s
+            .belt_feedback
+            .visible()
+            .map(|e| {
+                let (title, detail, _) = super::belt_feedback::describe(e);
+                format!(
+                    "{{\"id\":{},\"kind\":{},\"phase\":{},\"title\":{},\"detail\":{}}}",
+                    e.id,
+                    qa_json(&format!("{:?}", e.kind)),
+                    qa_json(super::belt_feedback::phase(e.state)),
+                    qa_json(&title),
+                    qa_json(&detail)
+                )
+            })
+            .unwrap_or("null".into());
+        let tail = text.rfind('}').unwrap();
+        text.insert_str(tail, &format!(",\"belt_action_feedback\":{action}"));
         let route=self.construction.route.as_ref().map(|g|{let p=belt_plan(s,g);format!("{{\"start\":[{},{}],\"end\":[{},{}],\"cells\":[{}],\"cost\":{},\"error\":{},\"blocked\":{}}}",g.start.0,g.start.1,g.end.0,g.end.1,p.cells.iter().map(|&(x,y,d)|format!("[{}, {}, {}]",x,y,qa_json(cardinal(d)))).collect::<Vec<_>>().join(","),qa_json(&p.cost),p.error.as_ref().map(|e|qa_json(e)).unwrap_or("null".into()),p.blocked.len())}).unwrap_or("null".into());
         let exit = self
             .construction

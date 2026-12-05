@@ -49,7 +49,43 @@ impl NativeLan {
             Packet::Hello(_) => Err(format!(
                 "Protocolo LAN incompatible; ambos deben usar versión {VERSION}"
             )),
+            Packet::BeltResult { seq, result } if self.ready => {
+                let Some(pending) = self.belt_pending.get(&seq).copied() else {
+                    return Ok(());
+                };
+                let (kind, result) = super::belt_results::from_wire(result);
+                if kind != pending.action.kind()
+                    || result.as_ref().is_ok_and(|r| {
+                        Some(r.count as usize)
+                            != pending.action.route().cells().ok().map(|v| v.len())
+                    })
+                {
+                    return Err("Resultado de tramo no corresponde a su solicitud".into());
+                }
+                self.belt_pending.remove(&seq);
+                self.pending.remove(&seq);
+                s.belt_feedback.finish(
+                    pending.ticket,
+                    crate::action_feedback::State::Finished(result),
+                );
+                if s.belt_feedback
+                    .latest()
+                    .is_none_or(|e| e.id != pending.ticket)
+                {
+                    return Ok(());
+                }
+                if result.is_ok() {
+                    s.emit_sfx(2);
+                    s.set_status("Tramo LAN confirmado; consulta el resultado detallado");
+                } else {
+                    s.set_status("Tramo LAN rechazado; consulta el motivo detallado");
+                }
+                Ok(())
+            }
             Packet::Ack { seq, ok } if self.ready => {
+                if self.belt_pending.contains_key(&seq) {
+                    return Err("Falta resultado detallado del tramo".into());
+                }
                 if !self.pending.remove(&seq) {
                     return Ok(());
                 }
@@ -91,26 +127,46 @@ impl NativeLan {
                 self.last_send = Instant::now()
             }
         }
+        let commands = std::mem::take(&mut s.lan_commands);
         if s.remote_engineer.is_none() {
-            s.lan_commands.clear();
+            for c in commands {
+                super::belt_results::not_sent(s, c);
+            }
             return;
         }
-        for c in std::mem::take(&mut s.lan_commands) {
+        for (index, c) in commands.iter().copied().enumerate() {
             if self.pending.len() >= 32 {
+                for &c in &commands[index..] {
+                    super::belt_results::not_sent(s, c);
+                }
                 s.set_status("LAN: 32 acciones sin confirmar; espera y revisa antes de repetir");
                 break;
             }
             self.seq = self.seq.wrapping_add(1);
+            let tracked = super::belt_results::action(c).ok().map(|action| {
+                let ticket = s.belt_feedback.start(action.kind());
+                super::belt_results::Pending { ticket, action }
+            });
             if !self.peer.as_ref().is_some_and(|p| {
                 p.send(Packet::Request {
                     seq: self.seq,
                     command: c,
                 })
             }) {
+                if let Some(p) = tracked {
+                    s.belt_feedback
+                        .finish(p.ticket, crate::action_feedback::State::NotSent);
+                }
+                for &c in &commands[index + 1..] {
+                    super::belt_results::not_sent(s, c);
+                }
                 s.set_status("Cola LAN llena: la acción no se reenvía; revisa y repite");
                 break;
             } else {
                 self.pending.insert(self.seq);
+                if let Some(p) = tracked {
+                    self.belt_pending.insert(self.seq, p);
+                }
             }
         }
     }

@@ -167,7 +167,13 @@ impl DesktopUi {
             return;
         }
         if s.lan_client {
-            let ok = crate::native_lan::belt_routes::queue(s, g.intent(), g.mode);
+            let ok = matches!(
+                s.submit_belt_action(autofact_core::BeltAction::Build {
+                    route: g.intent(),
+                    observed_mode: g.mode
+                }),
+                crate::session::belt_actions::Submission::Queued
+            );
             let detail = if ok {
                 format!("Solicitud de {} cintas enviada; el anfitrión revisa el tramo completo antes de colocarlo.",plan.cells.len())
             } else {
@@ -185,7 +191,12 @@ impl DesktopUi {
             );
             return;
         }
-        if let Err(e) = s.world.build_belt_route(g.intent(), g.mode) {
+        if let crate::session::belt_actions::Submission::Finished(Err(e)) =
+            s.submit_belt_action(autofact_core::BeltAction::Build {
+                route: g.intent(),
+                observed_mode: g.mode,
+            })
+        {
             self.construction_notice(
                 s,
                 "TRAMO NO COLOCADO",

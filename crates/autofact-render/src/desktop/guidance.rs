@@ -201,6 +201,9 @@ impl DesktopUi {
         );
     }
     pub(super) fn observe_action_receipt(&mut self, s: &Session) {
+        if self.observe_belt_feedback(s) {
+            return;
+        }
         let beam = s.vfx.beam;
         let fingerprint = beam.map(|b| (b.x1, b.y1, b.age, b.color));
         let fresh_beam = match (fingerprint, self.receipt.observed_beam) {

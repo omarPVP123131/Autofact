@@ -15,6 +15,8 @@ impl Session {
 
         let prev_any_tripped = world.power.any_tripped();
         Session {
+            #[cfg(not(target_arch = "wasm32"))]
+            belt_feedback: Default::default(),
             remote_engineer: None,
             #[cfg(not(target_arch = "wasm32"))]
             lan_client: false,

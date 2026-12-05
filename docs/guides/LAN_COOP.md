@@ -2,7 +2,7 @@
 
 ## Jugar
 
-El protocolo actual es **LAN v7**, incompatible con v1/v2/v3/v4/v5/v6. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
+El protocolo actual es **LAN v8**, incompatible con v1/v2/v3/v4/v5/v6/v7. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
 No se necesitan cuenta, servidor externo, navegador ni servicios de Internet.
 El transporte de este MVP es IPv4, sin cifrado ni autenticación: **no abrir los
 puertos al exterior ni reenviarlos en el router**. No usarlo en una red pública.
@@ -171,3 +171,5 @@ bloquean continuar desarrollando y no se presentan como pruebas ya realizadas.
 
 [Releases de Windows, Linux y macOS](AUTOMATIC_RELEASES.md): usa los paquetes del
 mismo commit en ambos jugadores. Son prelanzamientos de desarrollo, no pruebas físicas.
+
+Resultados, historial y separación de capas: [contrato de acciones](../architecture/BELT_ACTION_RESULTS.md).

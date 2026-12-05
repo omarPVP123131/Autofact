@@ -1,6 +1,10 @@
 //! El `World`: reúne el ECS generacional, soporte multi-celda (`Footprint`),
 //! índice espacial determinista, vetas geológicas, simulación y persistencia.
 
+mod belt_actions;
+pub use belt_actions::{
+    BeltAction, BeltActionError, BeltActionKind, BeltActionResult, BeltApplied,
+};
 mod belt_removal;
 pub use belt_removal::BeltRemovalError;
 mod belt_routes;

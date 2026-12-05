@@ -1,6 +1,6 @@
 //! Strict framing payloads. Decode validates sizes, enums, floats and trailing bytes.
 use crate::{BeltRemovalRequest, BeltRouteRequest, MachineSettings, Setting};
-pub const VERSION: u16 = 7;
+pub const VERSION: u16 = 8;
 pub const MAX_FRAME: usize = 1024 * 1024;
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Pose {
@@ -67,6 +67,10 @@ pub enum Command {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Packet {
+    BeltResult {
+        seq: u64,
+        result: crate::BeltResult,
+    },
     Resync,
     Delta {
         base_tick: u64,
@@ -357,6 +361,11 @@ pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
             o.extend([*paused as u8, *costs as u8]);
             text(&mut o, world)
         }
+        Packet::BeltResult { seq, result } => {
+            o.push(11);
+            o.extend(seq.to_le_bytes());
+            result.encode(&mut o)?;
+        }
         Packet::Ack { seq, ok } => {
             o.push(5);
             o.extend(seq.to_le_bytes());
@@ -614,6 +623,12 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
                 costs,
                 patch,
             }
+        }
+        11 => {
+            let seq = r.u64()?;
+            let n = r.0.len();
+            let result = crate::BeltResult::decode(r.take(n)?)?;
+            Packet::BeltResult { seq, result }
         }
         10 => Packet::Resync,
         6 => Packet::Error(r.text(256)?),

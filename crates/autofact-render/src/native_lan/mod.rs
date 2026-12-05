@@ -1,6 +1,7 @@
 //! Two engineers, one authoritative factory; measured deltas with full recovery.
 mod authority;
 pub(crate) mod belt_removal;
+pub(crate) mod belt_results;
 pub(crate) mod belt_routes;
 mod client;
 pub(crate) mod configuration;
@@ -31,6 +32,7 @@ pub(crate) struct NativeLan {
     ready: bool,
     closing: Option<safety::Closing>,
     pending: std::collections::BTreeSet<u64>,
+    belt_pending: std::collections::BTreeMap<u64, belt_results::Pending>,
     unconfirmed: usize,
     motion: interpolation::RemoteMotion,
     metrics: metrics::Metrics,
@@ -63,6 +65,7 @@ impl Default for NativeLan {
             ready: false,
             closing: None,
             pending: Default::default(),
+            belt_pending: Default::default(),
             unconfirmed: 0,
             motion: Default::default(),
             metrics: Default::default(),
@@ -128,8 +131,11 @@ impl NativeLan {
         next.cam = s.cam;
         next.canvas_hotbar_enabled = false;
         next.lan_client = true;
+        next.belt_feedback = s.belt_feedback.clone();
+        next.belt_feedback.disconnect();
         s.lan_commands.clear();
         self.pending.clear();
+        self.belt_pending.clear();
         self.unconfirmed = 0;
         self.backup = Some(Box::new(std::mem::replace(s, next)));
         self.peer = Some(Peer::connect(addr));
@@ -147,6 +153,12 @@ impl NativeLan {
         Ok(())
     }
     pub fn leave(&mut self, s: &mut Session) {
+        for c in std::mem::take(&mut s.lan_commands) {
+            belt_results::not_sent(s, c);
+        }
+        s.belt_feedback.disconnect();
+        let feedback = s.belt_feedback.clone();
+        self.belt_pending.clear();
         self.unconfirmed = self.pending.len();
         self.pending.clear();
         self.closing = None;
@@ -164,6 +176,7 @@ impl NativeLan {
             *s = *old;
             s.lan_commands.clear();
         }
+        s.belt_feedback = feedback;
         self.status = if self.unconfirmed > 0 {
             format!("LAN desconectada · {} acción(es) sin confirmar; revisa al anfitrión antes de repetir",self.unconfirmed)
         } else {

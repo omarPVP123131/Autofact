@@ -1,6 +1,8 @@
 //! Internal Session implementation, split by responsibility.
 use crate::*;
 
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod belt_actions;
 mod configuration;
 mod construction;
 mod crafting;

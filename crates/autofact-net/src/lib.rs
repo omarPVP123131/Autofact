@@ -1,5 +1,7 @@
-//! LAN v7: bounded binary protocol, TCP transport and optional UDP discovery.
+//! LAN v8: bounded binary protocol, TCP transport and optional UDP discovery.
 //! Trusted local networks only. No encryption, authentication, file paths or code execution.
+mod belt_result;
+pub use belt_result::{BeltFailure, BeltOutcome, BeltResult, BeltResultKind, RESULT_MATERIALS};
 mod belt_removal;
 pub use belt_removal::BeltRemovalRequest;
 mod belt_route;

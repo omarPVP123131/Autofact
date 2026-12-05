@@ -1,4 +1,4 @@
-# Tramos cooperativos de cintas · LAN v7
+# Tramos cooperativos de cintas · LAN v8
 
 ## Uso nativo, local o invitado
 
@@ -46,7 +46,7 @@ ni un sistema de deshacer**, y no promete mejora de FPS.
 
 ## Autoridad y protocolo
 
-Ambos equipos deben usar la misma compilación **v7**; se rechazan versiones anteriores.
+Ambos equipos deben usar la misma compilación **v8**; se rechazan versiones anteriores.
 El comando nuevo 11 contiene inicio, final, orientación final, orden del codo y modo
 observado. Es fijo: **29 bytes de payload de paquete Request**, más el prefijo TCP.
 No acepta una lista arbitraria de celdas, precios, inventario, saldo ni mundo del cliente.
@@ -83,3 +83,5 @@ El piloto nativo usa dos procesos Linux, X11 y clics del SO; comprueba el gesto
 retenido, cinco cintas/cinco placas y rechazo sin cola parcial, además de las regresiones
 cooperativas anteriores. No equivale a dos PC físicos ni certifica GUI Windows/macOS,
 GPU física, Wi-Fi o audio escuchado.
+
+Resultados, historial y separación de capas: [contrato de acciones](../architecture/BELT_ACTION_RESULTS.md).

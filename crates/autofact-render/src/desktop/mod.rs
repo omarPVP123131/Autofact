@@ -45,6 +45,7 @@ mod inventory_compact;
 use guidance::*;
 mod diagnosis;
 use diagnosis::*;
+mod belt_feedback;
 mod belt_removal;
 #[cfg(test)]
 mod belt_removal_tests;
@@ -256,6 +257,7 @@ pub struct DesktopUi {
     physical_viewport: (i32, i32),
     scale_pixels: Vec<u32>,
     receipt: ActionReceipt,
+    belt_feedback_seen: Option<crate::action_feedback::Entry>,
     construction: ConstructionTools,
 }
 impl Default for DesktopUi {
@@ -300,6 +302,7 @@ impl Default for DesktopUi {
             physical_viewport: (1100, 820),
             scale_pixels: Vec::new(),
             receipt: ActionReceipt::default(),
+            belt_feedback_seen: None,
             construction: ConstructionTools::default(),
         }
     }

@@ -124,6 +124,9 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         host.wait(lambda s:s['entities']==entities+5)
         guest.wait(lambda s:s['entities']==entities+5 and s['world_signature']==host.state()['world_signature'])
         check('guest_route_authority_builds_all_five_and_charges_exactly_five',host.state()['shared_inventory']['backpack'][1]==plates-5)
+        feedback=guest.wait(lambda s:s.get('belt_action_feedback') is not None and s['belt_action_feedback']['phase']=='Applied')['belt_action_feedback']
+        build_ticket=feedback['id']
+        check('build_result_names_its_ticket_count_and_authoritative_charge',feedback['kind']=='Build' and '5 cintas colocadas' in feedback['detail'] and 'Materiales cobrados: 5 Placa de Hierro' in feedback['detail'])
         guest.shot(OUT/'guest-route-applied.png')
         snapshot=host.state()['world_signature']
         try:
@@ -152,6 +155,8 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         host.wait(lambda s:s['entities']==entities-5)
         guest.wait(lambda s:s['entities']==entities-5 and s['world_signature']==host.state()['world_signature'])
         check('host_removes_all_five_empty_belts_and_refunds_exactly_five',host.state()['shared_inventory']['backpack'][1]==plates+5)
+        feedback=guest.wait(lambda s:s.get('belt_action_feedback') is not None and s['belt_action_feedback']['kind']=='Remove' and s['belt_action_feedback']['phase']=='Applied')['belt_action_feedback']
+        check('removal_result_has_new_ticket_and_exact_authoritative_refund',feedback['id']>build_ticket and '5 cintas retiradas' in feedback['detail'] and 'Materiales devueltos: 5 Placa de Hierro' in feedback['detail'])
         guest.shot(OUT/'guest-removal-applied.png')
         snapshot=host.state()['world_signature']
         try:
@@ -162,6 +167,7 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         check('loaded_belt_rejection_never_removes_empty_neighbor_or_refunds',host.state()['world_signature']==snapshot and guest.state()['world_signature']==snapshot)
         guest.shot(OUT/'guest-removal-loaded-rejected.png')
         guest.click('BeltRemovalMode')
+        guest.click('System');guest.shot(OUT/'guest-belt-result-history.png');guest.key('Escape')
         settle(guest);p0=guest.state()['player'];h0=host.state()['player'];guest.key('d')
         guest.wait(lambda s:s['player']!=p0);check('independent_movement',host.state()['player']==h0 and host.state()['remote_engineer'] is not None)
         guest.wait(lambda s:s['lan_metrics']['delta']>0 and s['lan_metrics']['rx_bytes']>0)

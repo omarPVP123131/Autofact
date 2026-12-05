@@ -1,6 +1,6 @@
 use super::super::{authority::apply_command, NativeLan};
 use super::*;
-use crate::{HudConfig, World};
+use crate::{Dir, HudConfig, World};
 use autofact_net::{Packet, Peer, VERSION};
 fn session() -> Session {
     Session::new(World::new(), HudConfig::immersive(), 800, 600)
@@ -162,7 +162,16 @@ fn actual_tcp_route_handshake_and_sequence_guard_prevent_duplicate_execution() {
     assert!(client.send(packet.clone()));
     let p = receive(lan.peer.as_ref().unwrap());
     lan.host_packet(&mut s, p).unwrap();
-    assert_eq!(receive(&client), Packet::Ack { seq: 9, ok: true });
+    assert!(matches!(
+        receive(&client),
+        Packet::BeltResult {
+            seq: 9,
+            result: autofact_net::BeltResult {
+                outcome: autofact_net::BeltOutcome::Applied { count: 6, .. },
+                ..
+            }
+        }
+    ));
     assert_eq!(s.world.belts.iter().count(), 6);
     // Vacate the path: occupancy would no longer protect it, but seq must still do so.
     let ids: Vec<_> = s.world.belts.iter().map(|(id, _)| id).collect();

@@ -217,6 +217,7 @@ impl DesktopUi {
                 y += 40;
             }
             self.draw_lan_menu(c, y + 40);
+            self.draw_belt_history(s, c);
             if self.lifecycle.is_some() {
                 self.button(
                     c,

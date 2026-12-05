@@ -55,6 +55,17 @@ impl NativeLan {
                     return Ok(());
                 }
                 self.last_seq = seq;
+                if let Some(kind) = super::belt_results::kind(command) {
+                    let result = super::belt_results::execute(s, command);
+                    if result.is_ok() {
+                        s.emit_sfx(2);
+                    }
+                    self.peer.as_ref().unwrap().send(Packet::BeltResult {
+                        seq,
+                        result: super::belt_results::to_wire(kind, result),
+                    });
+                    return Ok(());
+                }
                 let ok = apply_command(s, command);
                 if ok {
                     s.emit_sfx(2)
