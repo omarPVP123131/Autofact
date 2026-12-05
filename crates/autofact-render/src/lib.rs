@@ -19,6 +19,8 @@ mod generator_status;
 #[cfg(feature = "gpu-window")]
 pub mod gpu_gl;
 mod hud;
+#[cfg(feature = "gpu-window")]
+mod hud_profile;
 #[cfg(feature = "window")]
 mod native_audio;
 #[cfg(feature = "window")]

@@ -7,6 +7,7 @@
 
 #![cfg(feature = "gpu-window")]
 
+use crate::hud_profile as hp;
 use crate::mesh3d::{MeshLibrary, SubMeshRange, FIRST_TRANSLUCENT_MESH, MESH_COUNT, VERT_FLOATS};
 use crate::render_profile as rp;
 use crate::{
@@ -111,6 +112,7 @@ struct GlPipeline {
     shadow_res: i32,
     presentation_target: Option<glow::Framebuffer>,
     profile: rp::RenderProfile,
+    hud_profile: hp::HudProfile,
     enable_depth_prepass: bool,
 }
 
@@ -343,6 +345,7 @@ impl GlPipeline {
         }
         gl.bind_framebuffer(glow::FRAMEBUFFER, None);
 
+        let hud_profile = hp::HudProfile::from_env(&gl);
         Ok(Self {
             gl,
             prog_shadow,
@@ -369,6 +372,7 @@ impl GlPipeline {
             shadow_res: SHADOW_RES,
             presentation_target: None,
             profile: rp::RenderProfile::from_env(),
+            hud_profile,
             enable_depth_prepass: r8_prepass_requested(
                 std::env::var("AUTOFACT_R8_PREPASS").as_deref().ok(),
             ),
@@ -616,6 +620,13 @@ impl GlPipeline {
         let part_start = light_start + light_count * SCENE3D_LIGHT_FLOATS;
 
         let gl = &self.gl;
+        self.hud_profile.begin_frame(
+            gl,
+            view_w as i32,
+            view_h as i32,
+            self.native_ui.modal(session),
+        );
+        self.hud_profile.start(gl, hp::WORLD);
 
         // Subir todas las instancias 3D de este fotograma en una sola transferencia a GPU
         gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.vbo_mesh_inst));
@@ -848,6 +859,7 @@ impl GlPipeline {
         }
 
         self.profile.mark(gl, rp::PARTICLES);
+        self.hud_profile.end(gl, hp::WORLD);
         // ====================================================================
         // PASE 4: native world/HUD backdrop -> optional CSS blur -> sharp modal.
         // The world framebuffer is NEVER overwritten or sampled from its own render target.
@@ -860,7 +872,10 @@ impl GlPipeline {
         self.native_ui
             .draw_background(session, &mut self.hud_u32, t.w as usize, t.h as usize);
         self.profile.mark(gl, rp::HUD_CPU);
+        self.hud_profile.start(gl, hp::UPLOAD);
         self.upload_hud_layer(t);
+        self.hud_profile.end(gl, hp::UPLOAD);
+        self.hud_profile.start(gl, hp::BLIT);
         let sigma = self.native_ui.backdrop_sigma(session);
         gl.bind_framebuffer(
             glow::FRAMEBUFFER,
@@ -876,19 +891,31 @@ impl GlPipeline {
         set_u1i(gl, self.prog_blit, "uTex", 0);
         gl.bind_vertex_array(Some(self.vao_empty));
         gl.draw_arrays(glow::TRIANGLES, 0, 6);
+        self.hud_profile.end(gl, hp::BLIT);
+        self.hud_profile.start(gl, hp::BLEND);
         self.compose_hud_layer(t);
+        self.hud_profile.end(gl, hp::BLEND);
         if sigma > 0.0 {
+            self.hud_profile.start(gl, hp::BLUR_H);
             self.blur_pass(t, t.tex_backdrop, Some(t.fbo_blur), sigma, true);
+            self.hud_profile.end(gl, hp::BLUR_H);
+            self.hud_profile.start(gl, hp::BLUR_V);
             self.blur_pass(t, t.tex_blur, self.presentation_target, sigma, false);
+            self.hud_profile.end(gl, hp::BLUR_V);
             self.profile.mark(gl, rp::HUD_GL);
             self.native_ui
                 .draw_foreground(session, &mut self.hud_u32, t.w as usize, t.h as usize);
             self.profile.mark(gl, rp::HUD_CPU);
+            self.hud_profile.start(gl, hp::FG_UPLOAD);
             self.upload_hud_layer(t);
+            self.hud_profile.end(gl, hp::FG_UPLOAD);
+            self.hud_profile.start(gl, hp::FG_BLEND);
             self.compose_hud_layer(t);
+            self.hud_profile.end(gl, hp::FG_BLEND);
         }
 
         self.profile.mark(gl, rp::HUD_GL);
+        self.hud_profile.finish_frame();
         Ok(())
     }
 }
@@ -1317,6 +1344,10 @@ pub fn run_world_gpu(
 }
 
 #[cfg(all(test, unix, not(target_os = "macos")))]
+#[path = "gpu_hud_audit.rs"]
+mod hud_audit;
+
+#[cfg(all(test, unix, not(target_os = "macos")))]
 mod tests {
     use super::*;
     use std::ffi::{c_char, c_int, c_uint, c_void, CStr, CString};
@@ -1423,16 +1454,17 @@ mod tests {
             let r8eq = std::env::var("AUTOFACT_R8_EQUIVALENCE").is_ok();
             let r9eq = std::env::var("AUTOFACT_R9_HUD_EQUIVALENCE").is_ok();
             let hd = std::env::var("AUTOFACT_HUD_EQ_1080").is_ok();
-            let vw: usize = if r8eq || (r9eq && hd) {
+            let hud_audit = std::env::var_os("AUTOFACT_HUD_AUDIT");
+            let vw: usize = if r8eq || ((r9eq || hud_audit.is_some()) && hd) {
                 1920
             } else if audit {
                 1100
             } else {
                 1280
             };
-            let vh: usize = if r8eq || (r9eq && hd) {
+            let vh: usize = if r8eq || ((r9eq || hud_audit.is_some()) && hd) {
                 1080
-            } else if r9eq {
+            } else if r9eq || hud_audit.is_some() {
                 720
             } else if audit {
                 820
@@ -1466,6 +1498,18 @@ mod tests {
                 glow::FRAMEBUFFER_COMPLETE
             );
             pipe.presentation_target = Some(presentation);
+
+            if let Some(root) = hud_audit {
+                super::hud_audit::run(
+                    &mut pipe,
+                    &sprites,
+                    presentation,
+                    vw,
+                    vh,
+                    std::path::Path::new(&root),
+                );
+                return;
+            }
 
             if let Ok(root) = std::env::var("AUTOFACT_R9_HUD_EQUIVALENCE") {
                 run_hud_equivalence(&mut pipe, &sprites, presentation, vw, vh, &root);
