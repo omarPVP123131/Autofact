@@ -11,6 +11,7 @@
 - [Diagnóstico de generadores térmicos](architecture/THERMAL_DIAGNOSIS.md)
 - [Frontera de entrada nativa: UI, cámara y resize](architecture/NATIVE_INPUT_BOUNDARY.md)
 - [Pruebas y pilotos](testing/README.md)
+- [HUD nativo: atribución GL y blur modal](testing/HUD_GL_PROFILING.md)
 - [Herramientas de desarrollo](development/TOOLS.md)
 - [GitHub y respaldo real de Git](development/GITHUB.md)
 - [Mantenimiento](development/MAINTENANCE.md)

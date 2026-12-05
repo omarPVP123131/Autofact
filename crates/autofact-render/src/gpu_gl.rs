@@ -7,6 +7,8 @@
 
 #![cfg(feature = "gpu-window")]
 
+#[path = "gpu_blur.rs"]
+mod modal_blur;
 use crate::hud_profile as hp;
 use crate::mesh3d::{MeshLibrary, SubMeshRange, FIRST_TRANSLUCENT_MESH, MESH_COUNT, VERT_FLOATS};
 use crate::render_profile as rp;
@@ -89,7 +91,7 @@ struct GlPipeline {
     prog_part: glow::Program,
     prog_blit: glow::Program,
     prog_hud: glow::Program,
-    prog_blur: glow::Program,
+    blur_programs: modal_blur::BlurPrograms,
 
     vao_mesh: glow::VertexArray,
     vbo_mesh_verts: glow::Buffer,
@@ -244,11 +246,7 @@ impl GlPipeline {
         let prog_part = compile_prog(&gl, SH_PART_VERT, SH_PART_FRAG)?;
         let prog_blit = compile_prog(&gl, SH_FULLSCREEN_VERT, SH_BLIT_FRAG)?;
         let prog_hud = compile_prog(&gl, SH_FULLSCREEN_VERT, SH_HUD_FRAG)?;
-        let prog_blur = compile_prog(
-            &gl,
-            SH_FULLSCREEN_VERT,
-            include_str!("../shaders/modal_blur.frag.glsl"),
-        )?;
+        let blur_programs = modal_blur::BlurPrograms::new(&gl)?;
 
         let lib = MeshLibrary::build();
         let mesh_ranges = lib.ranges;
@@ -353,7 +351,7 @@ impl GlPipeline {
             prog_part,
             prog_blit,
             prog_hud,
-            prog_blur,
+            blur_programs,
             vao_mesh,
             vbo_mesh_verts,
             ebo_mesh_idx,
@@ -500,12 +498,13 @@ impl GlPipeline {
         gl.viewport(0, 0, t.w, t.h);
         gl.disable(glow::BLEND);
         gl.disable(glow::DEPTH_TEST);
-        gl.use_program(Some(self.prog_blur));
+        let program = self.blur_programs.program(sigma);
+        gl.use_program(Some(program));
         gl.active_texture(glow::TEXTURE0);
         gl.bind_texture(glow::TEXTURE_2D, Some(source));
-        set_u1i(gl, self.prog_blur, "uTex", 0);
-        set_u1f(gl, self.prog_blur, "uSigma", sigma);
-        if let Some(loc) = gl.get_uniform_location(self.prog_blur, "uStep") {
+        set_u1i(gl, program, "uTex", 0);
+        set_u1f(gl, program, "uSigma", sigma);
+        if let Some(loc) = gl.get_uniform_location(program, "uStep") {
             gl.uniform_2_f32(
                 Some(&loc),
                 if horizontal { 1.0 / t.w as f32 } else { 0.0 },

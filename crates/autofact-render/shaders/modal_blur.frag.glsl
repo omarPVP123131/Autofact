@@ -9,9 +9,15 @@ uniform float uSigma;
 void main() {
     vec3 sum = vec3(0.0);
     float weightSum = 0.0;
+#ifdef AUTOFACT_FIXED_RADIUS
+    for (int i = -AUTOFACT_FIXED_RADIUS; i <= AUTOFACT_FIXED_RADIUS; ++i) {
+#else
     for (int i = -15; i <= 15; ++i) {
+#endif
         float x = float(i);
+#ifndef AUTOFACT_FIXED_RADIUS
         if (abs(x) > ceil(3.0 * uSigma)) continue;
+#endif
         float weight = exp(-0.5 * x * x / (uSigma * uSigma));
         sum += texture(uTex, vUV + uStep * x).rgb * weight;
         weightSum += weight;

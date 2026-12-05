@@ -13,7 +13,9 @@ unsafe fn run_hud_equivalence(
     };
     let mut lines=vec!["width,height,scale,state,night,changed_pixels,reference_repeat_changed,max_channel_delta".to_string()];
     let mut failures=0;
-    for scale in [100,125,150] { for state in [0,1,3,4,5,8] { for night in [false,true] {
+    let blur=std::env::var("AUTOFACT_HUD_BLUR_EQUIVALENCE").as_deref()==Ok("1");
+    let states: &[usize]=if blur { &[0,1,2,3,4,5,6,7,8,9,10,11] } else { &[0,1,3,4,5,8] };
+    for scale in [100,125,150] { for &state in states { for night in [false,true] {
         let (mut s,ui)=setup(vw,vh,scale,state);
         s.enable_3d_camera(vw,vh);s.cam_follow=false;
         s.cam.zoom=0.59092224;s.cam.yaw=0.22;s.cam.pitch=0.82;
@@ -21,9 +23,12 @@ unsafe fn run_hud_equivalence(
         s.solar_mode=if night {crate::SolarMode::FixedNight} else {crate::SolarMode::FixedDay};
         s.sim_time=2.5;s.canvas_hotbar_enabled=false;
         let before=s.world.save_to_string();pipe.native_ui=ui;
+        if blur {pipe.blur_programs.reference=true;}
         for _ in 0..2 {reference(true,||pipe.render_frame(&mut s,sprites,vw as u32,vh as u32).unwrap());}
         reference(true,||pipe.render_frame(&mut s,sprites,vw as u32,vh as u32).unwrap());let a=read(pipe);
+        if blur {pipe.blur_programs.reference=false;}
         reference(false,||pipe.render_frame(&mut s,sprites,vw as u32,vh as u32).unwrap());let b=read(pipe);
+        if blur {pipe.blur_programs.reference=true;}
         reference(true,||pipe.render_frame(&mut s,sprites,vw as u32,vh as u32).unwrap());let again=read(pipe);
         let changed=a.chunks_exact(4).zip(b.chunks_exact(4)).filter(|(a,b)|a!=b).count();
         let repeat=a.chunks_exact(4).zip(again.chunks_exact(4)).filter(|(a,b)|a!=b).count();
@@ -39,5 +44,5 @@ unsafe fn run_hud_equivalence(
     } } }
     std::fs::write(root.join("comparison.csv"),lines.join("\n")+"\n").unwrap();
     println!("R9_HUD_GL_EQUIVALENCE cases={} failures={failures} full_presentation={vw}x{vh} renderer={}",lines.len()-1,pipe.gl.get_parameter_string(glow::RENDERER));
-    assert_eq!(failures,0,"full HUD presentation differs from original radar");
+    assert_eq!(failures,0,"full HUD presentation differs from reference");
 }
