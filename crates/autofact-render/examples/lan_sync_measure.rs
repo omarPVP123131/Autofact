@@ -18,6 +18,7 @@ fn main() {
         let world = w.save_to_string();
         let serialize_us = start.elapsed().as_micros();
         let full = encode(&Packet::Snapshot {
+            topology: 1,
             tick: 2,
             host: Pose::default(),
             guest: Pose::default(),
@@ -31,6 +32,7 @@ fn main() {
         assert_eq!(patch.apply(&old).unwrap(), world);
         let changes = patch.changes.len();
         let delta = encode(&Packet::Delta {
+            topology: 1,
             base_tick: 1,
             tick: 2,
             host: Pose::default(),

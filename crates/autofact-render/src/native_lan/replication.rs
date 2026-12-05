@@ -57,6 +57,7 @@ impl NativeLan {
         self.metrics.formatted_entities = self.replication.encoder.formatted;
         self.metrics.reused_entities = self.replication.encoder.reused;
         let tick = self.tick.wrapping_add(1);
+        let topology = s.world.topology_revision();
         let host = pose(s);
         let guest = pose(self.guest.as_ref().ok_or("Falta ingeniero LAN")?);
         let paused = s.paused;
@@ -68,6 +69,7 @@ impl NativeLan {
             if let Some((base_tick, old)) = &self.replication.base {
                 if let Some(patch) = autofact_net::delta::Patch::between(old, &world) {
                     let p = Packet::Delta {
+                        topology,
                         base_tick: *base_tick,
                         tick,
                         host,
@@ -89,6 +91,7 @@ impl NativeLan {
         let world: std::sync::Arc<str> = world.into();
         let packet = chosen.unwrap_or_else(|| Packet::Snapshot {
             tick,
+            topology,
             host,
             guest,
             paused,
@@ -116,6 +119,7 @@ impl NativeLan {
         &mut self,
         _s: &mut Session,
         tick: u64,
+        topology: u64,
         host: Pose,
         guest: Pose,
         paused: bool,
@@ -131,6 +135,7 @@ impl NativeLan {
             .get_or_insert_with(crate::native_replica::Decoder::new);
         if !decoder.submit(crate::native_replica::Frame {
             tick,
+            topology,
             host,
             guest,
             paused,
@@ -166,6 +171,7 @@ impl NativeLan {
             self.replication.waiting = false;
             self.replication.waiting_since = None;
         }
+        s.lan_topology = f.topology;
         s.paused = f.paused;
         s.build_mode = if f.costs {
             crate::BuildMode::Cost
@@ -195,6 +201,7 @@ impl NativeLan {
         s: &mut Session,
         base_tick: u64,
         tick: u64,
+        topology: u64,
         host: Pose,
         guest: Pose,
         paused: bool,
@@ -217,7 +224,7 @@ impl NativeLan {
             .filter(|(t, _)| *t == base_tick)
             .and_then(|(_, old)| patch.apply(old).ok());
         if let Some(world) = world {
-            self.install_world(s, tick, host, guest, paused, costs, world)?;
+            self.install_world(s, tick, topology, host, guest, paused, costs, world)?;
             self.metrics.delta += 1;
         } else if !self.replication.waiting
             && self.peer.as_ref().is_some_and(|p| p.send(Packet::Resync))

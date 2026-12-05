@@ -17,6 +17,7 @@ fn pressure_defers_before_serializing_without_advancing_baseline() {
     let peer = Peer::connect(listener.local_addr().unwrap());
     let (_unread, _) = listener.accept().unwrap();
     let packet = Packet::Snapshot {
+        topology: 1,
         tick: 1,
         host: Default::default(),
         guest: Default::default(),

@@ -1,5 +1,7 @@
-//! LAN v6: bounded binary protocol, TCP transport and optional UDP discovery.
+//! LAN v7: bounded binary protocol, TCP transport and optional UDP discovery.
 //! Trusted local networks only. No encryption, authentication, file paths or code execution.
+mod belt_removal;
+pub use belt_removal::BeltRemovalRequest;
 mod belt_route;
 pub use belt_route::{BeltRouteRequest, MAX_ROUTE_CELLS};
 pub mod delta;

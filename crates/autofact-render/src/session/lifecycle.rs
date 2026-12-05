@@ -19,6 +19,8 @@ impl Session {
             #[cfg(not(target_arch = "wasm32"))]
             lan_client: false,
             #[cfg(not(target_arch = "wasm32"))]
+            lan_topology: 0,
+            #[cfg(not(target_arch = "wasm32"))]
             lan_commands: Vec::new(),
             world,
             cam,

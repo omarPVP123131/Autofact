@@ -114,7 +114,8 @@ impl DesktopUi {
     pub(super) fn lan_guest_action_allowed(a: Action) -> bool {
         matches!(
             a,
-            Action::BeltRouteMode
+            Action::BeltRemovalMode
+                | Action::BeltRouteMode
                 | Action::BeltRouteOrder
                 | Action::LanLeave
                 | Action::AudioMute

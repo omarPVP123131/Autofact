@@ -8,6 +8,7 @@ mod tests {
             Packet::Hello(VERSION),
             Packet::Resync,
             Packet::Delta {
+                topology: 1,
                 base_tick: 1,
                 tick: 2,
                 host: Pose::default(),
@@ -68,6 +69,7 @@ mod tests {
                 },
             },
             Packet::Snapshot {
+                topology: 1,
                 tick: 4,
                 host: Pose::default(),
                 guest: Pose::default(),
@@ -203,12 +205,13 @@ fn new_commands_reject_invalid_domains() {
 
 #[test]
 fn fast_snapshot_size_and_pose_validation_match_wire() {
-    assert_eq!(snapshot_size(0).unwrap(), 47);
-    assert_eq!(snapshot_size(MAX_FRAME - 47).unwrap(), MAX_FRAME);
-    assert!(snapshot_size(MAX_FRAME - 46).is_err());
+    assert_eq!(snapshot_size(0).unwrap(), 55);
+    assert_eq!(snapshot_size(MAX_FRAME - 55).unwrap(), MAX_FRAME);
+    assert!(snapshot_size(MAX_FRAME - 54).is_err());
     assert!(snapshot_size(usize::MAX).is_err());
     for x in [f32::NAN, f32::INFINITY, 100_001_000.] {
         let p = Packet::Snapshot {
+            topology: 1,
             tick: 1,
             host: Pose {
                 x,

@@ -45,6 +45,9 @@ mod inventory_compact;
 use guidance::*;
 mod diagnosis;
 use diagnosis::*;
+mod belt_removal;
+#[cfg(test)]
+mod belt_removal_tests;
 #[cfg(test)]
 mod belt_routes_tests;
 mod construction;
@@ -176,6 +179,7 @@ pub enum Action {
     NextIssues,
     PinBuild,
     BeltRouteMode,
+    BeltRemovalMode,
     BeltRouteOrder,
     CopyConfiguration,
     PasteConfiguration,

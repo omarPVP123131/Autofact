@@ -42,6 +42,7 @@ impl World {
                 }
             }
         }
+        self.topology_revision = super::belt_removal::next_topology_revision();
         let id = self.entities.alloc();
         self.positions.insert(id, Position { x, y });
         self.footprints.insert(id, fp);
@@ -58,6 +59,7 @@ impl World {
         if !self.entities.is_alive(id) {
             return false;
         }
+        self.topology_revision = super::belt_removal::next_topology_revision();
         let fp = self.footprint_of(id);
         if let Some(pos) = self.positions.remove(id) {
             if self.anchors.get(&(pos.x, pos.y)) == Some(&id) {

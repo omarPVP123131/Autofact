@@ -1,6 +1,8 @@
 //! El `World`: reúne el ECS generacional, soporte multi-celda (`Footprint`),
 //! índice espacial determinista, vetas geológicas, simulación y persistencia.
 
+mod belt_removal;
+pub use belt_removal::BeltRemovalError;
 mod belt_routes;
 pub use belt_routes::{BeltRoute, BeltRouteError, MAX_BELT_ROUTE};
 mod configuration;
@@ -380,6 +382,7 @@ impl LaserTarget {
 }
 
 pub struct World {
+    topology_revision: u64,
     pub entities: EntityAllocator,
     pub positions: ComponentStore<Position>,
     pub footprints: ComponentStore<Footprint>,

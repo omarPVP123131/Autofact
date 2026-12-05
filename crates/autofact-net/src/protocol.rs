@@ -1,6 +1,6 @@
 //! Strict framing payloads. Decode validates sizes, enums, floats and trailing bytes.
-use crate::{BeltRouteRequest, MachineSettings, Setting};
-pub const VERSION: u16 = 6;
+use crate::{BeltRemovalRequest, BeltRouteRequest, MachineSettings, Setting};
+pub const VERSION: u16 = 7;
 pub const MAX_FRAME: usize = 1024 * 1024;
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Pose {
@@ -11,6 +11,7 @@ pub struct Pose {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
+    BeltRemoval(BeltRemovalRequest),
     BeltRoute(BeltRouteRequest),
     Paste {
         x: i32,
@@ -70,6 +71,7 @@ pub enum Packet {
     Delta {
         base_tick: u64,
         tick: u64,
+        topology: u64,
         host: Pose,
         guest: Pose,
         paused: bool,
@@ -90,6 +92,7 @@ pub enum Packet {
     },
     Snapshot {
         tick: u64,
+        topology: u64,
         host: Pose,
         guest: Pose,
         paused: bool,
@@ -173,8 +176,8 @@ fn text(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u32).to_le_bytes());
     out.extend(s.as_bytes())
 }
-/// Snapshot wire header (tag + tick + 2 poses + flags + UTF-8 length).
-pub const SNAPSHOT_HEADER: usize = 47;
+/// Snapshot wire header (tag + tick + topology + 2 poses + flags + UTF-8 length).
+pub const SNAPSHOT_HEADER: usize = 55;
 pub fn snapshot_size(world_bytes: usize) -> Result<usize, String> {
     world_bytes
         .checked_add(SNAPSHOT_HEADER)
@@ -188,6 +191,7 @@ pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
         Packet::Delta {
             base_tick,
             tick,
+            topology,
             host,
             guest,
             paused,
@@ -200,6 +204,7 @@ pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
             o.push(9);
             o.extend(base_tick.to_le_bytes());
             o.extend(tick.to_le_bytes());
+            o.extend(topology.to_le_bytes());
             pose(&mut o, *host);
             pose(&mut o, *guest);
             o.extend([*paused as u8, *costs as u8]);
@@ -230,6 +235,23 @@ pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
             o.push(3);
             o.extend(seq.to_le_bytes());
             match command {
+                Command::BeltRemoval(r) => {
+                    if !r.valid() {
+                        return Err("Retirada LAN inválida".into());
+                    }
+                    o.push(12);
+                    for v in [
+                        r.route.start.0,
+                        r.route.start.1,
+                        r.route.end.0,
+                        r.route.end.1,
+                    ] {
+                        o.extend(v.to_le_bytes());
+                    }
+                    o.extend([r.route.vertical_first as u8, r.route.costs as u8]);
+                    o.extend(r.revision.to_le_bytes());
+                    o.extend(r.expected);
+                }
                 Command::BeltRoute(r) => {
                     if !r.valid() {
                         return Err("Tramo LAN inválido (máximo 64 celdas)".into());
@@ -320,6 +342,7 @@ pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
         }
         Packet::Snapshot {
             tick,
+            topology,
             host,
             guest,
             paused,
@@ -328,6 +351,7 @@ pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
         } => {
             o.push(4);
             o.extend(tick.to_le_bytes());
+            o.extend(topology.to_le_bytes());
             pose(&mut o, *host);
             pose(&mut o, *guest);
             o.extend([*paused as u8, *costs as u8]);
@@ -502,6 +526,26 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
                         value,
                     }
                 }
+                12 => {
+                    let route = BeltRouteRequest {
+                        start: (r.i32()?, r.i32()?),
+                        end: (r.i32()?, r.i32()?),
+                        dir: 0,
+                        vertical_first: r.boolean()?,
+                        costs: r.boolean()?,
+                    };
+                    let revision = r.u64()?;
+                    let expected = r.take(64)?.try_into().unwrap();
+                    let intent = BeltRemovalRequest {
+                        route,
+                        revision,
+                        expected,
+                    };
+                    if !intent.valid() {
+                        return Err("Retirada LAN inválida".into());
+                    }
+                    Command::BeltRemoval(intent)
+                }
                 11 => {
                     let intent = BeltRouteRequest {
                         start: (r.i32()?, r.i32()?),
@@ -521,11 +565,12 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
         }
         4 => Packet::Snapshot {
             tick: r.u64()?,
+            topology: r.u64()?,
             host: r.pose()?,
             guest: r.pose()?,
             paused: r.boolean()?,
             costs: r.boolean()?,
-            world: r.text(MAX_FRAME - 48)?,
+            world: r.text(MAX_FRAME - SNAPSHOT_HEADER)?,
         },
         5 => Packet::Ack {
             seq: r.u64()?,
@@ -534,6 +579,7 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
         9 => {
             let base_tick = r.u64()?;
             let tick = r.u64()?;
+            let topology = r.u64()?;
             let host = r.pose()?;
             let guest = r.pose()?;
             let paused = r.boolean()?;
@@ -561,6 +607,7 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
             Packet::Delta {
                 base_tick,
                 tick,
+                topology,
                 host,
                 guest,
                 paused,

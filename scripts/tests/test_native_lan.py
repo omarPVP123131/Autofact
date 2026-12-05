@@ -44,7 +44,7 @@ def close(p,game):
 with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
     tmp=Path(tmp);games=[];pilots=[];logs=[]
     try:
-        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 6 4 E auto none 60 0 0 0 0\nSMELTER2 14 4 E auto none 60 0 0 0 0\nBACKPACK 0 12 0 0 0 0 0 0 0\nPOD_CARGO 0 0 20 0 0 0 3\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
+        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 6 4 E auto none 60 0 0 0 0\nSMELTER2 14 4 E auto none 60 0 0 0 0\nBACKPACK 0 12 0 0 0 0 0 0 0\nBELT 13 8 E none 0\nBELT 14 8 E plate 0.4\nPOD_CARGO 0 0 20 0 0 0 3\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
             env=dict(os.environ,AUTOFACT_DATA_DIR=str(tmp/name/'data'),AUTOFACT_QA_DIR=str(tmp/name/'qa'),LIBGL_ALWAYS_SOFTWARE='1')
             f=tmp/(name+'.map');f.write_text(fixture)
             sp.run([str(BIN),'--import-legacy',str(f)],env=env,check=True,capture_output=True)
@@ -105,7 +105,8 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         settle(guest);guest.key('1');guest.click('BeltRouteMode')
         check('guest_can_enable_route_mode',guest.state()['belt_route_mode'])
         def route_point(cell):
-            return next(p['screen'] for p in guest.state()['construction_probes'] if p['cell']==list(cell))
+            s=guest.state()
+            return next(p['screen'] for p in s['construction_probes']+s['world_targets'] if p['cell']==list(cell))
         def drag_route(start,end):
             guest.move(*map(int,route_point(start)));guest.cmd('xdotool','mousedown','1')
             guest.wait(lambda s:s['belt_route'] is not None)
@@ -132,6 +133,35 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         guest.wait(lambda s:s['belt_route'] is None);guest.refresh();guest.refresh()
         check('rejected_guest_route_never_appends_partial_tail_or_spends',host.state()['world_signature']==snapshot and guest.state()['world_signature']==snapshot)
         guest.click('BeltRouteMode')
+        guest.key('x');guest.click('BeltRemovalMode')
+        snapshot=host.state()['world_signature'];entities=host.state()['entities']
+        plates=host.state()['shared_inventory']['backpack'][1]
+        try:
+            held=drag_route((6,8),(10,8))
+            check('guest_removal_preview_is_read_only_and_full_route_valid',held['belt_route']['error'] is None and host.state()['world_signature']==snapshot and held['world_signature']==snapshot)
+            guest.shot(OUT/'guest-removal-preview.png')
+            guest.key('Escape')
+        finally:guest.cmd('xdotool','mouseup','1')
+        guest.wait(lambda s:s['belt_route'] is None)
+        check('cancelled_guest_removal_keeps_factory_and_materials',host.state()['world_signature']==snapshot)
+        try:
+            held=drag_route((6,8),(10,8))
+            check('guest_removal_second_preview_still_has_five',len(held['belt_route']['cells'])==5 and held['belt_route']['error'] is None)
+        finally:guest.cmd('xdotool','mouseup','1')
+        guest.wait(lambda s:s['belt_route'] is None)
+        host.wait(lambda s:s['entities']==entities-5)
+        guest.wait(lambda s:s['entities']==entities-5 and s['world_signature']==host.state()['world_signature'])
+        check('host_removes_all_five_empty_belts_and_refunds_exactly_five',host.state()['shared_inventory']['backpack'][1]==plates+5)
+        guest.shot(OUT/'guest-removal-applied.png')
+        snapshot=host.state()['world_signature']
+        try:
+            held=drag_route((13,8),(14,8))
+            check('loaded_belt_rejects_entire_removal_preview',held['belt_route']['blocked']==1 and held['belt_route']['error'] is not None)
+        finally:guest.cmd('xdotool','mouseup','1')
+        guest.wait(lambda s:s['belt_route'] is None);guest.refresh();guest.refresh()
+        check('loaded_belt_rejection_never_removes_empty_neighbor_or_refunds',host.state()['world_signature']==snapshot and guest.state()['world_signature']==snapshot)
+        guest.shot(OUT/'guest-removal-loaded-rejected.png')
+        guest.click('BeltRemovalMode')
         settle(guest);p0=guest.state()['player'];h0=host.state()['player'];guest.key('d')
         guest.wait(lambda s:s['player']!=p0);check('independent_movement',host.state()['player']==h0 and host.state()['remote_engineer'] is not None)
         guest.wait(lambda s:s['lan_metrics']['delta']>0 and s['lan_metrics']['rx_bytes']>0)

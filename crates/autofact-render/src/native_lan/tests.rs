@@ -215,6 +215,7 @@ fn malformed_snapshot_never_replaces_replica() {
         .client_packet(
             &mut s,
             Packet::Snapshot {
+                topology: 1,
                 tick: 1,
                 host: Pose::default(),
                 guest: Pose::default(),

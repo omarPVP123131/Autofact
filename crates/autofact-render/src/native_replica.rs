@@ -10,6 +10,7 @@ use std::{
 };
 #[derive(Clone)]
 pub struct Frame {
+    pub topology: u64,
     pub tick: u64,
     pub host: Pose,
     pub guest: Pose,
@@ -93,6 +94,7 @@ mod tests {
     use super::*;
     fn frame(tick: u64, text: &str) -> Frame {
         Frame {
+            topology: 1,
             tick,
             host: Pose::default(),
             guest: Pose::default(),
@@ -146,6 +148,7 @@ mod budget_tests {
         let accepted = (1..1000)
             .filter(|tick| {
                 d.submit(Frame {
+                    topology: 1,
                     tick: *tick,
                     host: Pose::default(),
                     guest: Pose::default(),
@@ -166,7 +169,7 @@ mod budget_tests {
 mod incremental_tests {
     use super::*;
     fn frame(tick: u64, progress: f32) -> Frame {
-        Frame {tick,host:Pose::default(),guest:Pose::default(),paused:false,costs:false,
+        Frame {topology:1,tick,host:Pose::default(),guest:Pose::default(),paused:false,costs:false,
             text:format!("# Autofact save v11\nPLANET 0000000000000001 0\nBELT 10 10 E plate {progress:.4}\n").into()}
     }
     fn wait(d: &Decoder) -> Prepared {

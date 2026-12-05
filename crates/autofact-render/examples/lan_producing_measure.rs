@@ -55,6 +55,7 @@ fn main() {
                 autofact_net::protocol::snapshot_size(world.len()).unwrap()
             } else {
                 encode(&Packet::Snapshot {
+                    topology: 1,
                     tick: i,
                     host: Pose::default(),
                     guest: Pose::default(),
@@ -69,6 +70,7 @@ fn main() {
             let patched = patch.apply(&old).unwrap();
             assert_eq!(patched, world);
             let delta = encode(&Packet::Delta {
+                topology: 1,
                 base_tick: i,
                 tick: i + 1,
                 host: Pose::default(),
@@ -85,6 +87,7 @@ fn main() {
             };
             if optimized {
                 assert!(decoder.submit(autofact_render::native_replica::Frame {
+                    topology: 1,
                     tick: i + 1,
                     host: Pose::default(),
                     guest: Pose::default(),

@@ -254,6 +254,10 @@ impl DesktopUi {
             Action::NextIssues => {
                 self.navigation.issue_page = self.navigation.issue_page.wrapping_add(1)
             }
+            Action::BeltRemovalMode => {
+                self.construction.removal_mode = !self.construction.removal_mode;
+                self.construction.route = None;
+            }
             Action::BeltRouteMode => {
                 self.construction.route_mode = !self.construction.route_mode;
                 self.construction.route = None;

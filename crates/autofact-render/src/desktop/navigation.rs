@@ -597,6 +597,10 @@ impl DesktopUi {
         y: i32,
         bw: i32,
     ) {
+        if s.tool == Tool::Demolish {
+            self.removal_feedback(s, c, x, y, bw);
+            return;
+        }
         if let Tool::Build(k) = s.tool {
             let over_ui = self.hover.is_some_and(|(mx, my)| {
                 self.hits.iter().any(|h| h.rect.contains(mx, my))

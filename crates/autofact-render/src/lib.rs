@@ -207,6 +207,8 @@ pub struct Session {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) lan_client: bool,
     #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) lan_topology: u64,
+    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) lan_commands: Vec<autofact_net::Command>,
     pub world: World,
     pub cam: Camera,

@@ -9,6 +9,7 @@ impl NativeLan {
                 Ok(())
             }
             Packet::Snapshot {
+                topology,
                 tick,
                 host,
                 guest,
@@ -24,12 +25,13 @@ impl NativeLan {
                         .is_none_or(|(base, _)| tick > *base)
                 {
                     self.replication.recovery_full(tick);
-                    self.install_world(s, tick, host, guest, paused, costs, world)?;
+                    self.install_world(s, tick, topology, host, guest, paused, costs, world)?;
                     self.metrics.full += 1;
                 }
                 Ok(())
             }
             Packet::Delta {
+                topology,
                 base_tick,
                 tick,
                 host,
@@ -37,9 +39,9 @@ impl NativeLan {
                 paused,
                 costs,
                 patch,
-            } if self.ready => {
-                self.receive_delta(s, base_tick, tick, host, guest, paused, costs, patch)
-            }
+            } if self.ready => self.receive_delta(
+                s, base_tick, tick, topology, host, guest, paused, costs, patch,
+            ),
             Packet::Pong(n) if self.ready => {
                 self.receive_probe(n);
                 Ok(())

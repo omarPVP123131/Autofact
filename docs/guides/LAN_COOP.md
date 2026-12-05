@@ -2,7 +2,7 @@
 
 ## Jugar
 
-El protocolo actual es **LAN v6**, incompatible con v1/v2/v3/v4/v5. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
+El protocolo actual es **LAN v7**, incompatible con v1/v2/v3/v4/v5/v6. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
 No se necesitan cuenta, servidor externo, navegador ni servicios de Internet.
 El transporte de este MVP es IPv4, sin cifrado ni autenticación: **no abrir los
 puertos al exterior ni reenviarlos en el router**. No usarlo en una red pública.
@@ -102,6 +102,10 @@ Para alojar una partida guardada propia, usar el menú después de cargarla;
   el coste total y el modo observado antes de colocar/gastar nada. Un obstáculo,
   cinta existente o presupuesto insuficiente rechaza TODO el tramo; no se reorientan
   cintas existentes. [Uso, límites y cancelaciones](COOPERATIVE_BELT_ROUTES.md).
+- **Retirada por tramo:** con `X` (Demoler) activa «Retirar: ACTIVADO».
+  Solo admite hasta 64 cintas vacías; rechaza el lote entero ante carga, huecos,
+  máquinas o cambios desde la selección. No predice retirada ni devolución en
+  el invitado. [Contrato y límites](COOPERATIVE_BELT_REMOVAL.md).
 - Láser, losas y rutas de camiones siguen a cargo del anfitrión.
 - Solo el anfitrión guarda. Mientras LAN esté activa no se permite sustituir la
   fábrica por otra carga/nueva partida. Primero hay que desconectar.

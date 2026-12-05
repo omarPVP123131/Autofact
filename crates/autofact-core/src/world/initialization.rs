@@ -4,6 +4,7 @@ use super::*;
 impl World {
     pub fn new() -> Self {
         World {
+            topology_revision: super::belt_removal::next_topology_revision(),
             entities: EntityAllocator::new(),
             positions: ComponentStore::new(),
             footprints: ComponentStore::new(),

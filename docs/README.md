@@ -3,6 +3,7 @@
 ## Vigente
 
 - [Compilar y ejecutar](guides/BUILD.md)
+- [Retirada segura por tramo](guides/COOPERATIVE_BELT_REMOVAL.md)
 - [Tramos cooperativos de cintas](guides/COOPERATIVE_BELT_ROUTES.md)
 - [Copiar y pegar ajustes de máquinas](guides/MACHINE_CONFIGURATION.md)
 - [Cooperativo LAN: uso y alcance del MVP](guides/LAN_COOP.md)

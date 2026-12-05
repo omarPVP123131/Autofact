@@ -4,12 +4,14 @@ use autofact_core::{BeltRoute, BeltRouteError};
 #[derive(Default)]
 pub(super) struct ConstructionTools {
     pub(super) route_mode: bool,
+    pub(super) removal_mode: bool,
     pub(super) vertical_first: bool,
     pub(super) route: Option<BeltGesture>,
     pub(super) pinned_flow: Option<EntityId>,
     pub(super) configuration_result: String,
 }
 pub(super) struct BeltGesture {
+    pub(super) removal: Option<super::belt_removal::RemovalSelection>,
     pub(super) start: (i32, i32),
     pub(super) end: (i32, i32),
     pub(super) direction: Dir,
@@ -59,6 +61,9 @@ pub(super) fn belt_path_ordered(
 }
 
 pub(super) fn belt_plan(s: &Session, g: &BeltGesture) -> BeltPlan {
+    if g.removal.is_some() {
+        return super::belt_removal::removal_plan(s, g);
+    }
     let Some(cells) = belt_path_ordered(g.start, g.end, g.direction, g.vertical_first) else {
         return BeltPlan {
             cells: vec![],
@@ -143,6 +148,10 @@ impl DesktopUi {
         };
     }
     pub(super) fn commit_belt_route(&mut self, s: &mut Session, g: &BeltGesture) {
+        if g.removal.is_some() {
+            self.commit_belt_removal(s, g);
+            return;
+        }
         let plan = belt_plan(s, g);
         if let Some(error) = plan.error {
             self.construction_notice(s, "TRAMO NO COLOCADO", error, false);
@@ -229,7 +238,11 @@ impl DesktopUi {
                 || input.new_starter_pressed
                 || self.modal(s)
                 || self.system
-                || !matches!(s.tool, Tool::Build(BuildKind::Belt))
+                || if g.removal.is_some() {
+                    s.tool != Tool::Demolish
+                } else {
+                    !matches!(s.tool, Tool::Build(BuildKind::Belt))
+                }
                 || s.build_mode != g.mode
                 || self.physical_viewport != g.viewport
                 || over_ui;
@@ -240,6 +253,7 @@ impl DesktopUi {
                 if let Some((x, y)) = input.mouse_pos {
                     g.end = s.cam.screen_to_cell(x, y, crate::CELL as f32);
                 }
+                g.observe_removal(s);
                 if input.left_down {
                     self.construction.route = Some(g);
                 } else {
@@ -260,11 +274,11 @@ impl DesktopUi {
             input.move_y = 0.;
             return true;
         }
-        if self.construction.route_mode
+        if ((self.construction.route_mode && matches!(s.tool, Tool::Build(BuildKind::Belt)))
+            || (self.construction.removal_mode && s.tool == Tool::Demolish))
             && !self.suppress_pointer
             && !self.modal(s)
             && !self.system
-            && matches!(s.tool, Tool::Build(BuildKind::Belt))
             && input.left_pressed
             && !input.right_down
         {
@@ -274,7 +288,7 @@ impl DesktopUi {
             if !over {
                 if let Some((x, y)) = input.mouse_pos {
                     let cell = s.cam.screen_to_cell(x, y, crate::CELL as f32);
-                    self.construction.route = Some(BeltGesture {
+                    let mut gesture = BeltGesture {
                         start: cell,
                         end: cell,
                         direction: s.build_dir,
@@ -282,7 +296,15 @@ impl DesktopUi {
                         mode: s.build_mode,
                         viewport: self.physical_viewport,
                         lan_guest: s.lan_client,
-                    });
+                        removal: (s.tool == Tool::Demolish).then(|| {
+                            super::belt_removal::RemovalSelection {
+                                revision: super::belt_removal::revision(s),
+                                observed: vec![],
+                            }
+                        }),
+                    };
+                    gesture.observe_removal(s);
+                    self.construction.route = Some(gesture);
                     input.left_down = false;
                     input.left_pressed = false;
                     input.mouse_pos = None;
@@ -333,7 +355,9 @@ impl DesktopUi {
                 && px < self.viewport.0 as f32
                 && py < self.viewport.1 as f32
             {
-                let label = if (x, y) == g.end {
+                let label = if g.removal.is_some() {
+                    "X".into()
+                } else if (x, y) == g.end {
                     format!("FIN {}", cardinal(d))
                 } else {
                     cardinal(d).into()
@@ -361,6 +385,7 @@ mod construction_tests {
             mode,
             viewport: (1100, 820),
             lan_guest: false,
+            removal: None,
         }
     }
     #[test]

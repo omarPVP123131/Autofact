@@ -114,6 +114,7 @@ fn dir(n: u8) -> crate::Dir {
 }
 pub(super) fn apply_command(s: &mut Session, c: Command) -> bool {
     match c {
+        Command::BeltRemoval(r) => super::belt_removal::apply(s, r),
         Command::BeltRoute(r) => super::belt_routes::apply(s, r),
         Command::Build {
             kind: n,

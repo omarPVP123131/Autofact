@@ -1,5 +1,6 @@
 //! Two engineers, one authoritative factory; measured deltas with full recovery.
 mod authority;
+pub(crate) mod belt_removal;
 pub(crate) mod belt_routes;
 mod client;
 pub(crate) mod configuration;
