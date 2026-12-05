@@ -3,6 +3,10 @@ use crate::{
     desktop_ui::{DesktopUi, Keys},
     FrameInput, Session,
 };
+/// Win32 WM_SIZE can report (0, 0) while minimized. Neither backend renders a zero surface.
+pub(crate) fn drawable_size(w: usize, h: usize) -> (usize, usize) {
+    (w.max(64), h.max(64))
+}
 #[derive(Default)]
 pub(crate) struct FocusGate {
     armed: bool,
@@ -37,6 +41,12 @@ impl FocusGate {
 mod tests {
     use super::*;
     use crate::{HudConfig, World};
+    #[test]
+    fn minimized_and_tiny_viewports_have_nonzero_drawable_dimensions() {
+        assert_eq!(drawable_size(0, 0), (64, 64));
+        assert_eq!(drawable_size(0, 820), (64, 820));
+        assert_eq!(drawable_size(1100, 820), (1100, 820));
+    }
     #[test]
     fn focus_requires_neutral_frame_and_never_pauses() {
         let mut g = FocusGate::default();

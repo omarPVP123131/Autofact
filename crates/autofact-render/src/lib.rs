@@ -416,7 +416,8 @@ pub fn run_world_cpu(
     let mut audio = native_audio::NativeAudio::start();
 
     loop {
-        let (width, height) = window.get_size();
+        let (raw_width, raw_height) = window.get_size();
+        let (width, height) = native_focus::drawable_size(raw_width, raw_height);
         buffer.resize(width * height, 0);
         ui_pixels.resize(width * height, 0);
         if window.take_close_request() {

@@ -1069,8 +1069,7 @@ pub fn run_world_gpu(
         let dt_clamped = raw_dt.clamp(0.0, 0.10);
 
         let (cur_w, cur_h) = window.get_size();
-        let vw = cur_w.max(64);
-        let vh = cur_h.max(64);
+        let (vw, vh) = crate::native_focus::drawable_size(cur_w, cur_h);
         if (cur_w, cur_h) != prev_size {
             prev_size = (cur_w, cur_h);
             if let (Some(nw), Some(nh)) = (NonZeroU32::new(vw as u32), NonZeroU32::new(vh as u32)) {

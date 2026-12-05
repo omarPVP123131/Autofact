@@ -64,7 +64,9 @@ Ambos hosts consultan `Window::is_active`. Al perder foco se limpian las teclas 
 frame, texto, scroll, gestos de UI/construcción, latches y velocidades activas.
 OpenGL descarta además el origen físico de middle/Alt-drag. `P` y `Home` no pueden
 saltar por fuera del gate. El resize sigue sincronizando dimensiones antes del
-hit-test y preserva su contrato anterior.
+hit-test y preserva su contrato anterior. Ambos backends acotan la superficie de
+dibujo a un mínimo de 64×64: Win32 puede notificar 0×0 al minimizar; no se envían
+dimensiones nulas al framebuffer ni al contexto GL.
 
 Para rearmar se exige un frame enfocado con todas las teclas y botones liberados;
 ese frame todavía se consume. La pausa explícita no se cambia. Los pilotos que
