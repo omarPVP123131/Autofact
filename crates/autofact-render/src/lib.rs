@@ -36,6 +36,8 @@ pub mod native_replica;
 #[cfg(feature = "gpu-window")]
 mod render_profile;
 mod session;
+#[cfg(not(target_arch = "wasm32"))]
+mod startup_guide;
 // Read-only diagnostics are also required by production_diagnosis on Wasm.
 pub mod hud_feedback;
 pub mod mesh3d;

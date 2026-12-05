@@ -2,6 +2,8 @@
 
 ## Vigente
 
+- [Arranque guiado opcional](guides/STARTUP_GUIDE.md)
+
 - [Compilar y ejecutar](guides/BUILD.md)
 - [Resultados correlacionados y capas de acciones](architecture/BELT_ACTION_RESULTS.md)
 - [Retirada segura por tramo](guides/COOPERATIVE_BELT_REMOVAL.md)

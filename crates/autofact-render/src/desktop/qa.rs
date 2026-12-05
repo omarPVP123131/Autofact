@@ -411,6 +411,23 @@ impl DesktopUi {
         );
         let tail = text.rfind('}').unwrap();
         text.insert_str(tail, &format!(",\"focus_ready\":{}", self.focus_ready));
+        let tail = text.rfind('}').unwrap();
+        text.insert_str(
+            tail,
+            &format!(
+                ",\"startup_guide\":{{\"expanded\":{},\"done\":{:?},\"current\":{},\"target\":{}}}",
+                self.startup.expanded,
+                self.startup.tracker.done,
+                self.startup
+                    .tracker
+                    .current()
+                    .map(|v| qa_json(&format!("{:?}", v)))
+                    .unwrap_or("null".into()),
+                self.startup_target(s)
+                    .map(|(x, y)| format!("[{x},{y}]"))
+                    .unwrap_or("null".into())
+            ),
+        );
         let path = std::path::Path::new(&dir);
         if let Err(e) = std::fs::create_dir_all(path).and_then(|_| {
             crate::native_storage::write_atomic_bytes(&path.join("state.json"), text.as_bytes())

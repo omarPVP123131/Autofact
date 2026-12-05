@@ -90,3 +90,15 @@ impl Session {
         );
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Session {
+    /// Continuity stamp of the installed factory, not the replica decoder's temporary World.
+    pub(crate) fn observed_topology(&self) -> u64 {
+        if self.lan_client {
+            self.lan_topology
+        } else {
+            self.world.topology_revision()
+        }
+    }
+}

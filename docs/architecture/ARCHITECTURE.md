@@ -19,6 +19,14 @@ Ver [foco, audio y LAN](NATIVE_LAN_AUDIO_FOCUS.md) y el
 inversas. Los frontends comparten `Session`; no duplican reglas de producción.
 Los módulos internos no añaden una segunda simulación ni cambian la API pública.
 
+## Arranque guiado de solo lectura
+
+`startup_guide` observa actividad sin comandos ni dependencias de transporte.
+`desktop/startup` presenta los pasos y mueve solo la cámara al localizar.
+La sesión expone continuidad del mundo instalado, no DTOs.
+[Uso, evidencia muestreada y límites](../guides/STARTUP_GUIDE.md).
+No se modifica core, protocolo v8 ni guardado v11.
+
 ## Simulación: `autofact-core/src/world/`
 
 `mod.rs` define el estado y los contratos. Las implementaciones viven en

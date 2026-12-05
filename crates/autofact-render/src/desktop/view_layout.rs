@@ -44,6 +44,7 @@ impl DesktopUi {
     ) {
         self.sync_navigation_world();
         self.observe_action_receipt(s);
+        self.observe_startup(s);
         self.viewport = (width as i32, height as i32);
         buffer.fill(0);
         self.hits.clear();

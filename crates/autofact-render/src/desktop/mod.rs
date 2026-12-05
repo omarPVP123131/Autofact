@@ -42,6 +42,7 @@ mod scaling;
 use scaling::*;
 mod guidance;
 mod inventory_compact;
+mod startup;
 use guidance::*;
 mod diagnosis;
 use diagnosis::*;
@@ -122,6 +123,8 @@ impl Rect {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
+    StartupToggle,
+    StartupFocus,
     AudioMute,
     LanHost,
     LanScan,
@@ -259,6 +262,7 @@ pub struct DesktopUi {
     receipt: ActionReceipt,
     belt_feedback_seen: Option<crate::action_feedback::Entry>,
     construction: ConstructionTools,
+    startup: startup::Startup,
 }
 impl Default for DesktopUi {
     fn default() -> Self {
@@ -304,6 +308,7 @@ impl Default for DesktopUi {
             receipt: ActionReceipt::default(),
             belt_feedback_seen: None,
             construction: ConstructionTools::default(),
+            startup: Default::default(),
         }
     }
 }

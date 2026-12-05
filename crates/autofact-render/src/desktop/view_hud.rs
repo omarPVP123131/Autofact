@@ -86,6 +86,7 @@ impl DesktopUi {
         );
         self.navigation_hud(s, c, w, h);
         self.draw_guide_beacon(s, c, w, h);
+        self.draw_startup(s, c, w, h);
         self.draw_action_receipt(s, c, w, h);
         let bw = 795.min(w - 24);
         let x = (w - bw) / 2;

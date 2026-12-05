@@ -44,7 +44,7 @@ def close(p,game):
 with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
     tmp=Path(tmp);games=[];pilots=[];logs=[]
     try:
-        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 6 4 E auto none 60 0 0 0 0\nSMELTER2 14 4 E auto none 60 0 0 0 0\nBACKPACK 0 12 0 0 0 0 0 0 0\nBELT 13 8 E none 0\nBELT 14 8 E plate 0.4\nPOD_CARGO 0 0 20 0 0 0 3\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
+        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nVEIN 10 10 ore\nSMELTER2 6 4 E auto none 60 0 0 0 0\nSMELTER2 14 4 E auto none 60 0 0 0 0\nBACKPACK 0 12 0 0 0 0 0 0 0\nBELT 13 8 E none 0\nBELT 14 8 E plate 0.4\nPOD_CARGO 0 0 20 0 0 0 3\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
             env=dict(os.environ,AUTOFACT_DATA_DIR=str(tmp/name/'data'),AUTOFACT_QA_DIR=str(tmp/name/'qa'),LIBGL_ALWAYS_SOFTWARE='1')
             f=tmp/(name+'.map');f.write_text(fixture)
             sp.run([str(BIN),'--import-legacy',str(f)],env=env,check=True,capture_output=True)
@@ -67,7 +67,12 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         check('distinct_engineers',guest.state()['player']!=host.state()['player'])
         guest.wait(lambda s:s['lan_rtt_ms'] is not None,15)
         check('latency_measured_for_current_connection',True)
-        guest.key('Escape');guest.click('Tool(0)')
+        guest.key('Escape')
+        guide_before=guest.state();guest.click('StartupToggle')
+        check('guest_can_open_startup_guide_without_counting_loaded_stock',guest.state()['startup_guide']['expanded'] and guest.state()['startup_guide']['done']==[False]*4)
+        guest.click('StartupFocus');check('guest_startup_focus_only_moves_camera',guest.state()['player']==guide_before['player'] and guest.state()['world_signature']==guide_before['world_signature'])
+        guest.shot(OUT/'guest-startup-guide.png');guest.click('StartupToggle');guest.click('Focus')
+        guest.click('Tool(0)')
         probe=next(p for p in guest.state()['construction_probes'] if p['cell']==[6,4]);guest.point(*map(int,probe['screen']))
         guest.wait(lambda s:any(h['action']=='Command(17)' for h in s['hits']))
         guest.click('Command(17)');guest.wait(lambda s:s['lan_selected_settings'].get('3')==2)

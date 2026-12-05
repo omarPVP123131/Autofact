@@ -8,7 +8,7 @@ class Boundaries(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name)
         for name in ('autofact-core','autofact-net'):
             p=self.root/'crates'/name;p.mkdir(parents=True);(p/'Cargo.toml').write_text('[package]\nname="test"\n[dependencies]\n');(p/'src').mkdir();(p/'src'/'lib.rs').write_text('// independent\n')
-        for n in (*layers.VIEW_SLICE,'crates/autofact-render/src/action_feedback.rs'):
+        for n in (*layers.VIEW_SLICE,*layers.APPLICATION_SLICES):
             p=self.root/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('// contract\n')
     def test_clean_contract(self):self.assertEqual(layers.validate(self.root),[])
     def test_own_crate_import_in_binary_is_allowed(self):
@@ -21,6 +21,8 @@ class Boundaries(unittest.TestCase):
         (self.root/layers.VIEW_SLICE[0]).write_text('crate::native_lan::queue();');self.assertTrue(layers.validate(self.root))
     def test_journal_cannot_depend_on_transport(self):
         (self.root/'crates/autofact-render/src/action_feedback.rs').write_text('use autofact_net::Command;');self.assertTrue(layers.validate(self.root))
+    def test_startup_observer_cannot_import_transport(self):
+        (self.root/'crates/autofact-render/src/startup_guide.rs').write_text('use autofact_net::Packet;');self.assertTrue(layers.validate(self.root))
     def test_source_cross_dependency_rejected(self):
         (self.root/'crates/autofact-net/src/lib.rs').write_text('use autofact_core::World;');self.assertTrue(layers.validate(self.root))
 if __name__=='__main__':unittest.main()

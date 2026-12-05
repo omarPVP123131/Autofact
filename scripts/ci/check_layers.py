@@ -9,7 +9,10 @@ VIEW_SLICE = (
     'crates/autofact-render/src/desktop/construction.rs',
     'crates/autofact-render/src/desktop/belt_removal.rs',
     'crates/autofact-render/src/desktop/belt_feedback.rs',
+    'crates/autofact-render/src/desktop/startup.rs',
 )
+
+APPLICATION_SLICES = ('crates/autofact-render/src/action_feedback.rs', 'crates/autofact-render/src/startup_guide.rs')
 
 def validate(root=ROOT):
     problems = []
@@ -27,13 +30,13 @@ def validate(root=ROOT):
         text = (root / name).read_text()
         if re.search(r'\b(?:native_lan|autofact_net)::', text):
             problems.append(f'{name}: presentation must use the application contract, not transport')
-    name = 'crates/autofact-render/src/action_feedback.rs'
-    if re.search(r'\b(?:native_lan|autofact_net|desktop_ui)::|std::net', (root / name).read_text()):
-        problems.append(f'{name}: journal must be independent of wire/transport/view')
+    for name in APPLICATION_SLICES:
+        if re.search(r'\b(?:native_lan|autofact_net|desktop_ui)::|std::net', (root / name).read_text()):
+            problems.append(f'{name}: application observation must be independent of wire/transport/view')
     return problems
 
 if __name__ == '__main__':
     errors = validate()
     if errors:
         print('\n'.join('FAIL: ' + e for e in errors));sys.exit(1)
-    print('PASS: core/net dependency direction, belt view slice and application journal boundaries.')
+    print('PASS: core/net dependency direction, belt/startup view slices and application observation boundaries.')

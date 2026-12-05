@@ -208,6 +208,7 @@ impl DesktopUi {
         }
         let signature = flow.saved_world().map(hud_signature);
         let pending = self.navigation.pending.take();
+        self.startup = Default::default();
         self.receipt = ActionReceipt::default();
         self.construction = ConstructionTools::default();
         self.navigation = NavigationHud {
@@ -226,6 +227,7 @@ impl DesktopUi {
             flow.begin_unsaved_world();
             self.sync_navigation_world();
         } else {
+            self.startup = Default::default();
             self.navigation = NavigationHud::default();
             self.receipt = ActionReceipt::default();
             self.construction = ConstructionTools::default();

@@ -33,6 +33,8 @@ impl DesktopUi {
             | Action::LanConnect
             | Action::LanLeave
             | Action::LanRetry => unreachable!(),
+            Action::StartupToggle => self.startup.expanded = !self.startup.expanded,
+            Action::StartupFocus => self.focus_startup(s),
             Action::AudioMute => self.audio_muted = !self.audio_muted,
             Action::Lifecycle(choice) => self.lifecycle_action(s, choice),
             Action::Close => self.close(s),
