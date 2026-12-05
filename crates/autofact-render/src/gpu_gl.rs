@@ -103,6 +103,8 @@ struct GlPipeline {
     ebo_mesh_idx: glow::Buffer,
     vbo_mesh_inst: glow::Buffer,
     inst_cap_floats: usize,
+    #[cfg(all(test, unix, not(target_os = "macos")))]
+    instance_masks: Option<crate::light_bounds_contract::gpu_masks::Prototype>,
     mesh_ranges: [SubMeshRange; MESH_COUNT],
 
     vao_part: glow::VertexArray,
@@ -255,6 +257,12 @@ impl GlPipeline {
         let mesh_source = diagnostic_source.as_str();
         #[cfg(not(all(test, unix, not(target_os = "macos"))))]
         let mesh_source = SH_MESH_FRAG;
+        #[cfg(all(test, unix, not(target_os = "macos")))]
+        let (mask_vertex, mask_fragment) =
+            crate::light_bounds_contract::gpu_masks::shader_sources(SH_MESH_VERT, mesh_source)?;
+        #[cfg(all(test, unix, not(target_os = "macos")))]
+        let prog_mesh = compile_prog(&gl, &mask_vertex, &mask_fragment)?;
+        #[cfg(not(all(test, unix, not(target_os = "macos"))))]
         let prog_mesh = compile_prog(&gl, SH_MESH_VERT, mesh_source)?;
         let prog_part = compile_prog(&gl, SH_PART_VERT, SH_PART_FRAG)?;
         let prog_blit = compile_prog(&gl, SH_FULLSCREEN_VERT, SH_BLIT_FRAG)?;
@@ -263,6 +271,8 @@ impl GlPipeline {
 
         let lib = MeshLibrary::build();
         let mesh_ranges = lib.ranges;
+        #[cfg(all(test, unix, not(target_os = "macos")))]
+        let instance_masks = crate::light_bounds_contract::gpu_masks::Prototype::new(&gl, &lib)?;
 
         let vao_mesh = gl.create_vertex_array()?;
         gl.bind_vertex_array(Some(vao_mesh));
@@ -371,6 +381,8 @@ impl GlPipeline {
             ebo_mesh_idx,
             vbo_mesh_inst,
             inst_cap_floats,
+            #[cfg(all(test, unix, not(target_os = "macos")))]
+            instance_masks,
             mesh_ranges,
             vao_part,
             vbo_part_inst,
@@ -539,6 +551,10 @@ impl GlPipeline {
         gl.vertex_attrib_pointer_f32(4, 4, glow::FLOAT, false, i_stride, base_bytes);
         gl.vertex_attrib_pointer_f32(5, 4, glow::FLOAT, false, i_stride, base_bytes + 16);
         gl.vertex_attrib_pointer_f32(6, 4, glow::FLOAT, false, i_stride, base_bytes + 32);
+        #[cfg(all(test, unix, not(target_os = "macos")))]
+        if let Some(masks) = &self.instance_masks {
+            masks.bind(gl, first_inst);
+        }
     }
 
     unsafe fn set_shadow_resolution(&mut self, size: i32) -> Result<(), String> {
@@ -669,6 +685,10 @@ impl GlPipeline {
             );
         }
 
+        #[cfg(all(test, unix, not(target_os = "macos")))]
+        if let Some(masks) = &mut self.instance_masks {
+            masks.upload(gl, s, total_inst);
+        }
         self.world_profile.end(gl, wp::UPLOAD);
         self.profile.mark(gl, rp::UPLOAD);
         self.world_profile.start(gl, wp::SHADOW);

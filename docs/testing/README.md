@@ -120,3 +120,8 @@ autenticación. `python scripts/ci/test_rust_test_runner.py` verifica estos cont
   solo de tests, fallback conservador y límites antes de cualquier integración GPU.
 - [Utilidad y coste CPU de máscaras](LIGHT_CULLING_OPPORTUNITY.md): dos ejecuciones
   de solo lectura; la unión por draw pierde casi todo el descarte individual.
+
+- [Máscaras por instancia en GPU](INSTANCE_LIGHT_MASK_PROTOTYPE.md): prototipo
+  solo de tests; dos cámaras exactas, transporte completo y control cero activo.
+- [Rechazo LAN con cierre ordenado](LAN_GRACEFUL_REJECTION.md): half-close TCP,
+  drenaje acotado y pruebas de lectura terminal, sin bloquear el render.

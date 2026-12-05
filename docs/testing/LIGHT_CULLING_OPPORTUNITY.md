@@ -123,3 +123,7 @@ exige igualdad LF/CRLF y desigualdad para cambiar `.078`→`.079` o añadir CR s
 Esto corrige el fallo de representación reproducido, no el incidente LAN Intel:
 el job Intel de 4b65044 pasó sin una corrección LAN, lo cual no prueba su solución.
 La CI de los commits siguientes se debe comprobar aparte; no se hereda el verde.
+
+La [prueba GPU por instancia](INSTANCE_LIGHT_MASK_PROTOTYPE.md) ya superó su
+equivalencia inicial con dos cámaras y controles de transporte/cero. Sigue solo
+de tests; aún no se ha medido ni aceptado una ganancia A/B/B/A/nativa.

@@ -95,3 +95,7 @@ mod tests;
 
 #[path = "light_opportunity_audit.rs"]
 pub(crate) mod opportunity;
+
+#[cfg(all(feature = "gpu-window", unix, not(target_os = "macos")))]
+#[path = "gpu_instance_light_masks.rs"]
+pub(crate) mod gpu_masks;
