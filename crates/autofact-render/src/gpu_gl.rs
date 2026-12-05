@@ -10,6 +10,8 @@
 #[path = "gpu_blur.rs"]
 mod modal_blur;
 use crate::hud_profile as hp;
+#[path = "gpu_world_profile.rs"]
+mod wp;
 use crate::mesh3d::{MeshLibrary, SubMeshRange, FIRST_TRANSLUCENT_MESH, MESH_COUNT, VERT_FLOATS};
 use crate::render_profile as rp;
 use crate::{
@@ -115,6 +117,7 @@ struct GlPipeline {
     presentation_target: Option<glow::Framebuffer>,
     profile: rp::RenderProfile,
     hud_profile: hp::HudProfile,
+    world_profile: hp::HudProfile,
     enable_depth_prepass: bool,
 }
 
@@ -344,6 +347,7 @@ impl GlPipeline {
         gl.bind_framebuffer(glow::FRAMEBUFFER, None);
 
         let hud_profile = hp::HudProfile::from_env(&gl);
+        let world_profile = hp::HudProfile::for_env(&gl, "AUTOFACT_WORLD_PROFILE", &wp::NAMES);
         Ok(Self {
             gl,
             prog_shadow,
@@ -371,6 +375,7 @@ impl GlPipeline {
             presentation_target: None,
             profile: rp::RenderProfile::from_env(),
             hud_profile,
+            world_profile,
             enable_depth_prepass: r8_prepass_requested(
                 std::env::var("AUTOFACT_R8_PREPASS").as_deref().ok(),
             ),
@@ -586,7 +591,15 @@ impl GlPipeline {
         if wanted != self.shadow_res {
             self.set_shadow_resolution(wanted)?;
         }
+        self.world_profile.begin_frame(
+            &self.gl,
+            view_w as i32,
+            view_h as i32,
+            self.native_ui.modal(session),
+        );
+        self.world_profile.start(&self.gl, wp::PACK);
         session.pack_3d_scene(self.shadow_res as f32, &mut self.scene_buf);
+        self.world_profile.end(&self.gl, wp::PACK);
         self.profile.mark(&self.gl, rp::SCENE);
 
         let s = &self.scene_buf;
@@ -627,6 +640,7 @@ impl GlPipeline {
         );
         self.hud_profile.start(gl, hp::WORLD);
 
+        self.world_profile.start(gl, wp::UPLOAD);
         // Subir todas las instancias 3D de este fotograma en una sola transferencia a GPU
         gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.vbo_mesh_inst));
         if inst_floats > self.inst_cap_floats {
@@ -645,7 +659,9 @@ impl GlPipeline {
             );
         }
 
+        self.world_profile.end(gl, wp::UPLOAD);
         self.profile.mark(gl, rp::UPLOAD);
+        self.world_profile.start(gl, wp::SHADOW);
         // ====================================================================
         // PASE 1: Mapa de Sombras Direccional Solar `2048×2048`
         // ====================================================================
@@ -690,7 +706,9 @@ impl GlPipeline {
             running_inst += cnt;
         }
 
+        self.world_profile.end(gl, wp::SHADOW);
         self.profile.mark(gl, rp::SHADOW);
+        self.world_profile.start(gl, wp::OPAQUE);
         // ====================================================================
         // PASE 2: Escena Principal 3D PBR Hard-Surface + Sombras `3×3` PCF
         // ====================================================================
@@ -787,6 +805,10 @@ impl GlPipeline {
         gl.bind_vertex_array(Some(self.vao_mesh));
         let mut running_inst = 0usize;
         for mesh_id in 0..MESH_COUNT {
+            if mesh_id == FIRST_TRANSLUCENT_MESH {
+                self.world_profile.end(gl, wp::OPAQUE);
+                self.world_profile.start(gl, wp::TRANSPARENT);
+            }
             let cnt = counts[mesh_id];
             if cnt > 0 {
                 if mesh_id >= FIRST_TRANSLUCENT_MESH {
@@ -813,7 +835,9 @@ impl GlPipeline {
         }
 
         gl.disable(glow::CLIP_DISTANCE0);
+        self.world_profile.end(gl, wp::TRANSPARENT);
         self.profile.mark(gl, rp::WORLD);
+        self.world_profile.start(gl, wp::PARTICLES);
         // ====================================================================
         // PASE 3: Partículas 3D con Oclusión Real de Profundidad
         // ====================================================================
@@ -857,7 +881,9 @@ impl GlPipeline {
             gl.disable(glow::BLEND);
         }
 
+        self.world_profile.end(gl, wp::PARTICLES);
         self.profile.mark(gl, rp::PARTICLES);
+        self.world_profile.start(gl, wp::HUD_CPU);
         self.hud_profile.end(gl, hp::WORLD);
         // ====================================================================
         // PASE 4: native world/HUD backdrop -> optional CSS blur -> sharp modal.
@@ -870,7 +896,9 @@ impl GlPipeline {
         let _ = sprites;
         self.native_ui
             .draw_background(session, &mut self.hud_u32, t.w as usize, t.h as usize);
+        self.world_profile.end(gl, wp::HUD_CPU);
         self.profile.mark(gl, rp::HUD_CPU);
+        self.world_profile.start(gl, wp::HUD_GL);
         self.hud_profile.start(gl, hp::UPLOAD);
         self.upload_hud_layer(t);
         self.hud_profile.end(gl, hp::UPLOAD);
@@ -915,6 +943,8 @@ impl GlPipeline {
 
         self.profile.mark(gl, rp::HUD_GL);
         self.hud_profile.finish_frame();
+        self.world_profile.end(gl, wp::HUD_GL);
+        self.world_profile.finish_frame();
         Ok(())
     }
 }
@@ -1343,6 +1373,10 @@ pub fn run_world_gpu(
 }
 
 #[cfg(all(test, unix, not(target_os = "macos")))]
+#[path = "gpu_world_audit.rs"]
+mod world_audit;
+
+#[cfg(all(test, unix, not(target_os = "macos")))]
 #[path = "gpu_hud_audit.rs"]
 mod hud_audit;
 
@@ -1454,22 +1488,25 @@ mod tests {
             let r9eq = std::env::var("AUTOFACT_R9_HUD_EQUIVALENCE").is_ok();
             let hd = std::env::var("AUTOFACT_HUD_EQ_1080").is_ok();
             let hud_audit = std::env::var_os("AUTOFACT_HUD_AUDIT");
-            let vw: usize = if r8eq || ((r9eq || hud_audit.is_some()) && hd) {
-                1920
-            } else if audit {
-                1100
-            } else {
-                1280
-            };
-            let vh: usize = if r8eq || ((r9eq || hud_audit.is_some()) && hd) {
-                1080
-            } else if r9eq || hud_audit.is_some() {
-                720
-            } else if audit {
-                820
-            } else {
-                800
-            };
+            let world_audit = std::env::var_os("AUTOFACT_WORLD_AUDIT");
+            let vw: usize =
+                if r8eq || ((r9eq || hud_audit.is_some() || world_audit.is_some()) && hd) {
+                    1920
+                } else if audit {
+                    1100
+                } else {
+                    1280
+                };
+            let vh: usize =
+                if r8eq || ((r9eq || hud_audit.is_some() || world_audit.is_some()) && hd) {
+                    1080
+                } else if r9eq || hud_audit.is_some() || world_audit.is_some() {
+                    720
+                } else if audit {
+                    820
+                } else {
+                    800
+                };
             // A surfaceless EGL context has no default framebuffer. Render the
             // presentation pass into a real target too; errors must not be ignored.
             let presentation = pipe.gl.create_framebuffer().unwrap();
@@ -1498,6 +1535,17 @@ mod tests {
             );
             pipe.presentation_target = Some(presentation);
 
+            if let Some(root) = world_audit {
+                super::world_audit::run(
+                    &mut pipe,
+                    &sprites,
+                    presentation,
+                    vw,
+                    vh,
+                    std::path::Path::new(&root),
+                );
+                return;
+            }
             if let Some(root) = hud_audit {
                 super::hud_audit::run(
                     &mut pipe,

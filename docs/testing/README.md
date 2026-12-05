@@ -98,3 +98,9 @@ un proceso en ejecución. LAN usa puertos 45834/UDP y 45835/TCP: no ejecutar dos
 pilotos LAN simultáneos. Son dos procesos de una misma máquina, no dos PC físicos.
 La síntesis PCM y el descarte de eventos silenciados se prueban en Rust; un equipo
 sin salida de sonido solo verifica la degradación a silencio, no audio escuchado.
+
+## Atribución de render
+
+- [HUD y blur](HUD_GL_PROFILING.md): límites de CPU/GL y equivalencia exacta.
+- [Mundo 3D y presentación](WORLD_GL_PROFILING.md): seis fábricas congeladas,
+  control sin consultas y ventanas nativas; no certificación de GPU física.

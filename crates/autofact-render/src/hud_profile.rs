@@ -33,6 +33,7 @@ struct Sample {
 }
 pub(crate) struct HudProfile {
     file: Option<File>,
+    names: &'static [&'static str; STAGES],
     samples: Vec<Sample>,
     next: usize,
     frame: u64,
@@ -50,8 +51,16 @@ impl HudProfile {
         self.frame
     }
     pub unsafe fn from_env(gl: &glow::Context) -> Self {
+        Self::for_env(gl, "AUTOFACT_HUD_PROFILE", &NAMES)
+    }
+    pub unsafe fn for_env(
+        gl: &glow::Context,
+        env: &str,
+        names: &'static [&'static str; STAGES],
+    ) -> Self {
         let mut result = Self {
             file: None,
+            names,
             samples: Vec::new(),
             next: 0,
             frame: 0,
@@ -59,7 +68,7 @@ impl HudProfile {
             start: None,
             skipped: 0,
         };
-        let Some(path) = std::env::var_os("AUTOFACT_HUD_PROFILE") else {
+        let Some(path) = std::env::var_os(env) else {
             return result;
         };
         let file = (|| -> Result<File, String> {
@@ -72,7 +81,7 @@ impl HudProfile {
             Ok(file)
         })();
         let Ok(file) = file else {
-            eprintln!("HUD profile disabled: unable to create file");
+            eprintln!("{env} disabled: unable to create profile file");
             return result;
         };
         result.file = Some(file);
@@ -93,7 +102,7 @@ impl HudProfile {
                             }
                             result.samples.clear();
                             result.file = None;
-                            eprintln!("HUD timestamp queries unavailable: {e}");
+                            eprintln!("{env} timestamp queries unavailable: {e}");
                             return result;
                         }
                     }
@@ -167,7 +176,7 @@ impl HudProfile {
             }) {
                 continue;
             }
-            for (i, name) in NAMES.iter().enumerate() {
+            for (i, name) in self.names.iter().enumerate() {
                 if !s.used[i] {
                     continue;
                 }
