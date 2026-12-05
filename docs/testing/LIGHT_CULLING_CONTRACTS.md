@@ -57,8 +57,9 @@ fuente; no es un hash de seguridad ni se debe actualizar a ciegas para pasar CI.
 
 ## Lo que aún falta antes de activarlo
 
-- Evaluar la utilidad real de estas cajas amplias en las seis fábricas y el coste
-  CPU de construirlas. Los contratos no demuestran un ahorro.
+- [Utilidad y coste CPU ya medidos](LIGHT_CULLING_OPPORTUNITY.md): la unión por
+  draw pierde casi todo el descarte; la vía por instancia sigue sin integrarse.
+  Los recuentos geométricos no demuestran una ganancia de rendimiento.
 - Cubrir interpolación/interior, clipping, animaciones y cambios de geometría con
   evidencia GPU y fallback; conservar todas las luces cuando haya incertidumbre.
 - Comparación RGBA exacta referencia/candidato y repetición en estados/cámaras.
@@ -93,3 +94,14 @@ se reprodujo en ese job, pero su causa histórica sigue sin determinarse. No se
 presenta la mejora de observabilidad como una corrección probada ni se da por
 aprobada toda la pipeline por el resultado de un solo job. La CI del commit de
 estos contratos se observa por separado tras publicarlo.
+
+**Actualización posterior:** la CI de 090e411 falló en Windows/macOS Intel; Linux
+y macOS ARM pasaron. Paridad/publicación quedaron bloqueadas. La anotación Intel
+identifica el test LAN de fábrica sobredimensionada, sin aserción completa.
+4b65044 divide los diagnósticos bajo el límite de anotación y conserva el estado
+de fallo; no es una corrección LAN probada. Véase la auditoría enlazada arriba.
+
+El diagnóstico posterior de Windows en 4b65044 sí identificó una causa distinta:
+la huella comparaba CRLF con LF. dc2006e normaliza únicamente CRLF, conserva el
+valor esperado y añade un test que sigue detectando cambios reales de shader.
+No se alteró el shader ni se atribuye el fallo LAN de Intel a esta causa.

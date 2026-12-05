@@ -26,6 +26,8 @@ pub(super) unsafe fn run(
     let mut cpu =
         String::from("case,frame,sample,cpu_frame_ms,instances,lights,particles,entities\n");
     let mut cases = String::from("case,start_frame,end_frame,completed_block_ms,samples\n");
+    let mut opportunity = std::env::var_os("AUTOFACT_LIGHT_OPPORTUNITY")
+        .map(|_| crate::light_bounds_contract::opportunity::Audit::new(root));
     let mut logical_frame = 0u64;
     for lines in [16, 128, 1024] {
         for night in [false, true] {
@@ -110,9 +112,15 @@ pub(super) unsafe fn run(
                 glow::PixelPackData::Slice(Some(&mut rgba)),
             );
             fs::write(root.join(format!("{name}.rgba")), rgba).unwrap();
+            if let Some(audit) = &mut opportunity {
+                audit.record(&name, &pipe.scene_buf).unwrap();
+            }
             assert_eq!(original, s.world.save_to_string());
             assert_eq!(pipe.gl.get_error(), glow::NO_ERROR);
         }
+    }
+    if let Some(audit) = opportunity {
+        audit.finish();
     }
     fs::write(root.join("cpu.csv"), cpu).unwrap();
     fs::write(root.join("cases.csv"), cases).unwrap();

@@ -92,3 +92,6 @@ fn ordered_mask(bounds: Option<Bounds>, lights: &[[f32; 4]]) -> Option<u32> {
 
 #[path = "light_bounds_contract_tests.rs"]
 mod tests;
+
+#[path = "light_opportunity_audit.rs"]
+pub(crate) mod opportunity;

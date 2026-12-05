@@ -118,3 +118,5 @@ autenticación. `python scripts/ci/test_rust_test_runner.py` verifica estos cont
 
 - [Contratos de descarte de luces](LIGHT_CULLING_CONTRACTS.md): prototipo geométrico
   solo de tests, fallback conservador y límites antes de cualquier integración GPU.
+- [Utilidad y coste CPU de máscaras](LIGHT_CULLING_OPPORTUNITY.md): dos ejecuciones
+  de solo lectura; la unión por draw pierde casi todo el descarte individual.
