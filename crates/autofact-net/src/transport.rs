@@ -2,7 +2,7 @@
 use crate::protocol::{self, Packet, MAX_FRAME};
 use std::{
     io::{Read, Write},
-    net::{SocketAddr, TcpStream},
+    net::{Shutdown, SocketAddr, TcpStream},
     sync::{
         atomic::{AtomicBool, Ordering},
         mpsc::{self, Receiver, SyncSender, TryRecvError},
@@ -42,6 +42,8 @@ impl Peer {
                 let (mut input, mut output) = (Vec::new(), Vec::new());
                 let mut written = 0;
                 let mut eof = false;
+                let mut read_error = None;
+                let mut draining: Option<Instant> = None;
                 let mut seen = Instant::now();
                 while flag.load(Ordering::Relaxed) {
                     if output.is_empty() {
@@ -52,7 +54,17 @@ impl Peer {
                                 output.extend(b)
                             }
                             Err(TryRecvError::Disconnected) => break,
-                            Err(TryRecvError::Empty) if closing.load(Ordering::Relaxed) => break,
+                            Err(TryRecvError::Empty) if closing.load(Ordering::Relaxed) => {
+                                if draining.is_none() {
+                                    // Sending a final frame is not enough: dropping a TCP socket
+                                    // with unread client bytes can reset it (notably Winsock).
+                                    // FIN the write half, then drain until client EOF or 1s.
+                                    stream
+                                        .shutdown(Shutdown::Write)
+                                        .map_err(|e| e.to_string())?;
+                                    draining = Some(Instant::now());
+                                }
+                            }
                             _ => {}
                         }
                     }
@@ -89,8 +101,21 @@ impl Peer {
                                 input.extend(&bytes[..n])
                             }
                             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => break,
-                            Err(e) => return Err(e.to_string()),
+                            Err(e) => {
+                                // Preserve complete frames preceding a reset in this read batch.
+                                read_error = Some(e.to_string());
+                                eof = true;
+                                break;
+                            }
                         }
+                    }
+                    if closing.load(Ordering::Relaxed) {
+                        input.clear(); // Rejected peer: never decode/execute late commands.
+                        if eof || draining.is_some_and(|t| t.elapsed() >= Duration::from_secs(1)) {
+                            break;
+                        }
+                        thread::sleep(Duration::from_millis(2));
+                        continue;
                     }
                     for _ in 0..16 {
                         if input.len() < 4 {
@@ -120,7 +145,7 @@ impl Peer {
                             || u32::from_le_bytes(input[..4].try_into().unwrap()) as usize + 4
                                 > input.len())
                     {
-                        return Err("Conexión LAN cerrada".into());
+                        return Err(read_error.unwrap_or_else(|| "Conexión LAN cerrada".into()));
                     }
                     if seen.elapsed() > Duration::from_secs(6) {
                         return Err("Sin respuesta LAN durante 6 segundos".into());
@@ -310,3 +335,7 @@ mod pressure_tests {
         assert!(peer.traffic().full > 0);
     }
 }
+
+#[cfg(test)]
+#[path = "transport_close_tests.rs"]
+mod close_tests;
