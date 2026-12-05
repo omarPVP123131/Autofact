@@ -10,9 +10,10 @@ VIEW_SLICE = (
     'crates/autofact-render/src/desktop/belt_removal.rs',
     'crates/autofact-render/src/desktop/belt_feedback.rs',
     'crates/autofact-render/src/desktop/startup.rs',
+    'crates/autofact-render/src/desktop/placement.rs',
 )
 
-APPLICATION_SLICES = ('crates/autofact-render/src/action_feedback.rs', 'crates/autofact-render/src/startup_guide.rs')
+APPLICATION_SLICES = ('crates/autofact-render/src/action_feedback.rs', 'crates/autofact-render/src/startup_guide.rs', 'crates/autofact-render/src/placement_preview.rs')
 
 def validate(root=ROOT):
     problems = []
@@ -39,4 +40,4 @@ if __name__ == '__main__':
     errors = validate()
     if errors:
         print('\n'.join('FAIL: ' + e for e in errors));sys.exit(1)
-    print('PASS: core/net dependency direction, belt/startup view slices and application observation boundaries.')
+    print('PASS: core/net dependency direction, belt/startup/placement view slices and application observation boundaries.')

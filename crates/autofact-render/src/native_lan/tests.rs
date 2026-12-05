@@ -1,6 +1,12 @@
 use super::*;
 use autofact_net::Command;
 use std::{process::Command as Process, thread};
+// Existence is the IPC commit marker: readers must never see a partial text record.
+fn publish(dir: &std::path::Path, name: &str, bytes: impl AsRef<[u8]>) {
+    let staged = dir.join(format!(".{name}.tmp"));
+    std::fs::write(&staged, bytes).unwrap();
+    std::fs::rename(staged, dir.join(name)).unwrap();
+}
 fn session() -> Session {
     let mut w = crate::World::new();
     w.procedural_planet = false;
@@ -35,18 +41,15 @@ fn two_process_authoritative_coop_contract() {
             listener: Some(listener),
             ..Default::default()
         };
-        std::fs::write(dir.join("addr"), addr.to_string()).unwrap();
+        publish(&dir, "addr", addr.to_string());
         let start = Instant::now();
         while start.elapsed() < Duration::from_secs(12) {
             step(&mut lan, &mut s);
-            if s.world.belt_at(10, 10).is_some() {
-                std::fs::write(dir.join("built"), s.world.save_to_string()).unwrap();
-            }
             if dir.join("done").exists() {
                 assert!(s.world.belt_at(10, 10).is_some());
                 assert!(s.remote_engineer.is_some());
                 assert_eq!(s.player_x, 368.);
-                std::fs::write(dir.join("host-final"), s.world.save_to_string()).unwrap();
+                publish(&dir, "host-final", s.world.save_to_string());
                 return;
             }
         }
@@ -169,7 +172,7 @@ fn two_process_authoritative_coop_contract() {
         });
         wait(&mut lan, &mut s, |_, s| s.world.pod_lab.modules == 3);
         assert_eq!(s.world.research.progress[0], 0);
-        std::fs::write(dir.join("done"), b"done").unwrap();
+        publish(&dir, "done", b"done");
         let start = Instant::now();
         while !dir.join("host-final").exists() {
             assert!(start.elapsed() < Duration::from_secs(3));
@@ -285,4 +288,34 @@ fn remote_engineer_is_render_only_and_adds_second_body() {
         count + 1.
     );
     assert_eq!(before, s.world.save_to_string());
+}
+
+#[test]
+fn ipc_publication_exposes_only_complete_records() {
+    let dir = std::env::temp_dir().join(format!(
+        "autofact-ipc-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let writer = dir.clone();
+    let child = thread::spawn(move || {
+        for n in 0..8 {
+            publish(&writer, &format!("record-{n}"), vec![b'x'; 65536]);
+        }
+    });
+    let started = Instant::now();
+    for n in 0..8 {
+        let p = dir.join(format!("record-{n}"));
+        while !p.exists() {
+            assert!(started.elapsed() < Duration::from_secs(5));
+            thread::yield_now();
+        }
+        assert_eq!(std::fs::read(&p).unwrap(), vec![b'x'; 65536]);
+    }
+    child.join().unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
 }

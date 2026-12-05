@@ -518,29 +518,9 @@ impl DesktopUi {
             qa_segment(c, p as i32, q as i32, pp as i32, qq as i32, col);
         }
         self.draw_planned_ports(s, c, k);
-        let (x, y) = self.ui_project(
-            s,
-            (a.x as f32 + fp.w as f32 / 2.) * crate::CELL as f32,
-            (a.y as f32 + fp.h as f32 / 2.) * crate::CELL as f32,
-        );
-        if x < 30.
-            || x > self.viewport.0 as f32 - 270.
-            || y < 220.
-            || y > self.viewport.1 as f32 - 210.
-        {
-            return;
-        }
-        let label = if valid {
-            "OK · COLOCAR"
-        } else {
-            "X · BLOQUEADO"
-        };
-        c.rect(
-            Rect::new(x as i32 - 72, y as i32 - 44, 150, 24),
-            0xee101923,
-            3,
-        );
-        c.text(label, x as i32 - 64, y as i32 - 27, 11, true, col);
+        let preview =
+            crate::placement_preview::inspect(&s.world, k, (a.x, a.y), s.build_dir, s.build_mode);
+        self.draw_placement(s, c, preview);
     }
 }
 pub(super) fn qa_segment(c: &mut Canvas, x: i32, y: i32, xx: i32, yy: i32, col: u32) {

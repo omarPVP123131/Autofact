@@ -42,6 +42,7 @@ mod scaling;
 use scaling::*;
 mod guidance;
 mod inventory_compact;
+mod placement;
 mod startup;
 use guidance::*;
 mod diagnosis;

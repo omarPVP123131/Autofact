@@ -19,6 +19,14 @@ Ver [foco, audio y LAN](NATIVE_LAN_AUDIO_FOCUS.md) y el
 inversas. Los frontends comparten `Session`; no duplican reglas de producción.
 Los módulos internos no añaden una segunda simulación ni cambian la API pública.
 
+## Construcción contextual de solo lectura
+
+`placement_preview` consulta las reglas de core y localiza el bloqueador;
+`desktop/placement` dibuja la anotación sin capturar entrada ni emitir comandos.
+Ambas capas tienen guardas contra dependencias de transporte. No se cambian
+simulación, autoridad, costes ni persistencia.
+[Alcance y pruebas](../guides/PLACEMENT_FEEDBACK.md).
+
 ## Arranque guiado de solo lectura
 
 `startup_guide` observa actividad sin comandos ni dependencias de transporte.

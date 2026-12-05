@@ -28,6 +28,8 @@ xvfb-run -a --server-args="-screen 0 1920x1440x24" \
 
 También se conservan pilotos funcionales actuales en `scripts/tests/test_native_*.py`:
 HUD, escalado, accesibilidad, atlas, puertos, diagnóstico, guía y construcción.
+`test_native_placement_feedback.py` comprueba la anotación mínima con entrada OS
+y mochila vacía (CPU o GL); ver [contrato](../guides/PLACEMENT_FEEDBACK.md).
 Los resultados se generan fuera de las fuentes, en rutas ignoradas `pruebas-*`.
 
 ## Windows nativo

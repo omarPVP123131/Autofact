@@ -2,6 +2,8 @@
 
 ## Vigente
 
+- [Construcción: ayuda mínima contextual](guides/PLACEMENT_FEEDBACK.md)
+
 - [Arranque guiado opcional](guides/STARTUP_GUIDE.md)
 
 - [Compilar y ejecutar](guides/BUILD.md)

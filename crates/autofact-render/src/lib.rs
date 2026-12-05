@@ -33,6 +33,8 @@ mod native_focus;
 mod native_lan;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod native_replica;
+#[cfg(not(target_arch = "wasm32"))]
+mod placement_preview;
 #[cfg(feature = "gpu-window")]
 mod render_profile;
 mod session;

@@ -687,8 +687,23 @@ impl DesktopUi {
                 true,
                 AMBER,
             );
+            let reorient = !over_ui
+                && s.placement_anchor(k.footprint()).is_some_and(|a| {
+                    crate::placement_preview::inspect(
+                        &s.world,
+                        k,
+                        (a.x, a.y),
+                        s.build_dir,
+                        s.build_mode,
+                    )
+                    .reorient
+                });
             c.text(
-                &build_cost_line(s, k),
+                &if reorient {
+                    "Giro de pieza existente · sin coste".into()
+                } else {
+                    build_cost_line(s, k)
+                },
                 x + 10,
                 r.y + 40,
                 self.hud_font(11),
@@ -699,7 +714,14 @@ impl DesktopUi {
                 ("Apunta al mundo para validar la colocación".into(), MUTED)
             } else if let Some(a) = s.placement_anchor(k.footprint()) {
                 match s.world.can_build(k, a.x, a.y, s.build_dir, s.build_mode) {
-                    Ok(()) => (format!("Listo para colocar en ({}, {})", a.x, a.y), GREEN),
+                    Ok(()) => (
+                        if reorient {
+                            "Girar en el sitio · sin gastar materiales".into()
+                        } else {
+                            format!("Listo para colocar en ({}, {})", a.x, a.y)
+                        },
+                        GREEN,
+                    ),
                     Err(e) => (
                         format!("No se puede: {}", s.format_place_error(e)),
                         0xffffa390,
