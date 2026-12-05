@@ -56,7 +56,7 @@ escala 100 %, estados jugando/inventario/laboratorio, ocho frames de calentamien
 Compara presentación completa RGBA, no sólo la textura del mundo. La muestra pequeña
 hace que p99 sea exploratorio, no una certificación de latencia de cola.
 
-La regresión A/B/A también cruza 12 estados, tres escalas y día/noche (144 casos por
+La regresión A/B/A también cruza 12 estados, tres escalas y día/noche (72 casos por
 resolución), comprueba identidad de guardados y errores GL:
 
 ```sh
@@ -98,4 +98,4 @@ ajustes 297–303→261–263 ms; HUD CPU parecido, mejora en agregado HUD GL y 
 traslado a present. Present inventario tuvo pequeñas subidas en una corrida: conservar
 cada p50/p95/p99, no afirmar que todas las etapas mejoran. Sin modal, 73–74→76–77 ms y
 colas variables (incluidas regresiones); no hay ganancia general ni certificación FPS.
-288 escenarios A/B/A EGL (dos resoluciones) no tuvieron diferencias de píxeles.
+144 escenarios A/B/A EGL (dos resoluciones) no tuvieron diferencias de píxeles.
