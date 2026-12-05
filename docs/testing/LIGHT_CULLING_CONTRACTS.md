@@ -105,3 +105,7 @@ El diagnóstico posterior de Windows en 4b65044 sí identificó una causa distin
 la huella comparaba CRLF con LF. dc2006e normaliza únicamente CRLF, conserva el
 valor esperado y añade un test que sigue detectando cambios reales de shader.
 No se alteró el shader ni se atribuye el fallo LAN de Intel a esta causa.
+
+El [A/B/B/A posterior por instancia](INSTANCE_MASK_ABBA_REJECTED.md) rechazó el
+candidato por coste completo inconsistente. Sus hooks GPU se retiraron; estos
+contratos y la auditoría CPU siguen disponibles sin activar culling.

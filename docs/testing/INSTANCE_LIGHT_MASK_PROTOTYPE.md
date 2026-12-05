@@ -1,9 +1,11 @@
 # Máscara de luces por instancia — prototipo GPU solo de tests
 
-Estado: **equivalencia inicial correcta en llvmpipe; no activado en el juego**.
-No se ha aceptado una mejora de rendimiento ni se certifica hardware físico.
+Estado actual: **candidato rechazado y retirado del render activo tras A/B/B/A**.
+[Resultado y retirada](INSTANCE_MASK_ABBA_REJECTED.md). Este documento conserva
+la evidencia histórica del prototipo en el commit `0bc0e3b`, no una ruta vigente.
+No se aceptó una mejora de rendimiento ni se certifica hardware físico.
 
-## Diseño aislado
+## Diseño histórico aislado (0bc0e3b)
 
 La [auditoría de utilidad](LIGHT_CULLING_OPPORTUNITY.md) mostró que unir máscaras
 por draw perdía casi todo el descarte individual. Este prototipo conserva cada
@@ -71,7 +73,8 @@ contar las 36 capturas finales como 36 comparaciones de candidato independientes
 
 ## Reproducción
 
-Usar salidas vacías fuera del workspace persistente:
+Estas órdenes solo aplican al checkout histórico limpio de **0bc0e3b**, no al
+render actual. Usar salidas vacías fuera del workspace persistente:
 
 ```sh
 for mode in off all culled zero; do

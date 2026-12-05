@@ -85,30 +85,6 @@ fn calculate(
         }
     }
 }
-// Shared only with the Linux test GPU prototype; production never consumes it.
-pub(super) fn prototype_masks(
-    scene: &[f32],
-    envelopes: &[Option<[f64; 3]>; MESH_COUNT],
-    out: &mut Vec<u32>,
-) -> Result<(), String> {
-    let l = layout(scene)?;
-    let total = (0..MESH_COUNT)
-        .map(|m| scene[SCENE3D_COUNTS_OFFSET + m] as usize)
-        .sum();
-    out.clear();
-    out.resize(total, u32::MAX); // Transparent draws retain original lighting.
-    for &(mesh, first, count) in &l.batches {
-        for i in 0..count {
-            let offset = first + i * SCENE3D_INST_FLOATS;
-            let inst = scene[offset..offset + 12].try_into().unwrap();
-            let bounds = envelopes[mesh].and_then(|e| instance_bounds(e, inst));
-            out[(offset - SCENE3D_HEADER_FLOATS) / SCENE3D_INST_FLOATS] =
-                ordered_mask(bounds, &l.lights).expect("validated lights");
-        }
-    }
-    Ok(())
-}
-
 pub(crate) struct Audit {
     envelopes: [Option<[f64; 3]>; MESH_COUNT],
     indices: [u32; MESH_COUNT],

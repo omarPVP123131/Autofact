@@ -125,5 +125,6 @@ el job Intel de 4b65044 pasó sin una corrección LAN, lo cual no prueba su solu
 La CI de los commits siguientes se debe comprobar aparte; no se hereda el verde.
 
 La [prueba GPU por instancia](INSTANCE_LIGHT_MASK_PROTOTYPE.md) ya superó su
-equivalencia inicial con dos cámaras y controles de transporte/cero. Sigue solo
-de tests; aún no se ha medido ni aceptado una ganancia A/B/B/A/nativa.
+equivalencia inicial con dos cámaras y controles de transporte/cero. Después,
+el [A/B/B/A de coste completo](INSTANCE_MASK_ABBA_REJECTED.md) no mostró una
+ganancia consistente: el candidato se rechazó y se retiró del render activo.

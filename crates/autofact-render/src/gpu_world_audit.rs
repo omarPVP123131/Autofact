@@ -28,12 +28,6 @@ pub(super) unsafe fn run(
     let mut cases = String::from("case,start_frame,end_frame,completed_block_ms,samples\n");
     let mut opportunity = std::env::var_os("AUTOFACT_LIGHT_OPPORTUNITY")
         .map(|_| crate::light_bounds_contract::opportunity::Audit::new(root));
-    let view = std::env::var("AUTOFACT_WORLD_VIEW").unwrap_or_else(|_| "base".into());
-    let (zoom, yaw, pitch, cx, cy) = match view.as_str() {
-        "base" => (0.59092224, 0.22, 0.82, 14., 9.),
-        "rotated" => (0.75, -0.55, 1.02, 18., 11.),
-        _ => panic!("Unknown test world camera"),
-    };
     let mut logical_frame = 0u64;
     for lines in [16, 128, 1024] {
         for night in [false, true] {
@@ -56,10 +50,10 @@ pub(super) unsafe fn run(
             } else {
                 crate::SolarMode::FixedDay
             };
-            s.cam.zoom = zoom;
-            s.cam.yaw = yaw;
-            s.cam.pitch = pitch;
-            s.cam.center_on(cx * 32., cy * 32., w as f32, h as f32);
+            s.cam.zoom = 0.59092224;
+            s.cam.yaw = 0.22;
+            s.cam.pitch = 0.82;
+            s.cam.center_on(14. * 32., 9. * 32., w as f32, h as f32);
             let original = s.world.save_to_string();
             fs::write(root.join(format!("{name}.map")), &original).unwrap();
             for _ in 0..8 {
@@ -118,9 +112,6 @@ pub(super) unsafe fn run(
                 glow::PixelPackData::Slice(Some(&mut rgba)),
             );
             fs::write(root.join(format!("{name}.rgba")), rgba).unwrap();
-            if let Some(masks) = &pipe.instance_masks {
-                masks.record(root, &name, pipe.scene_buf[94] as usize);
-            }
             if let Some(audit) = &mut opportunity {
                 audit.record(&name, &pipe.scene_buf).unwrap();
             }
@@ -133,7 +124,7 @@ pub(super) unsafe fn run(
     }
     fs::write(root.join("cpu.csv"), cpu).unwrap();
     fs::write(root.join("cases.csv"), cases).unwrap();
-    fs::write(root.join("renderer.txt"),format!("{}\n{}\n{}\nviewport={w}x{h};shadow={}\ncamera=({cx},{cy}),zoom={zoom},yaw={yaw},pitch={pitch},view={view},time=2.5;paused;no modals\n8warmup;{samples}frames/case;finish only outside measured block except final completion drain included\nGL timestamps include queue idle/stalls;not isolated GPU busy time;no OS presentation\n",pipe.gl.get_parameter_string(glow::VENDOR),pipe.gl.get_parameter_string(glow::RENDERER),pipe.gl.get_parameter_string(glow::VERSION),pipe.shadow_res)).unwrap();
+    fs::write(root.join("renderer.txt"),format!("{}\n{}\n{}\nviewport={w}x{h};shadow={}\ncamera=(14,9),zoom=.59092224,yaw=.22,pitch=.82,time=2.5;paused;no modals\n8warmup;{samples}frames/case;finish only outside measured block except final completion drain included\nGL timestamps include queue idle/stalls;not isolated GPU busy time;no OS presentation\n",pipe.gl.get_parameter_string(glow::VENDOR),pipe.gl.get_parameter_string(glow::RENDERER),pipe.gl.get_parameter_string(glow::VERSION),pipe.shadow_res)).unwrap();
     println!("WORLD_GL_AUDIT_PASS cases=6 samples={samples} pixels={w}x{h}");
 }
 #[cfg(test)]
