@@ -10,12 +10,15 @@ impl DesktopUi {
             s.set_status("Desconecta LAN antes de reemplazar la fábrica");
             return;
         }
+        if s.lan_client && self.lan_machine_action(s, a) {
+            return;
+        }
         if s.lan_client && !Self::lan_guest_action_allowed(a) {
             s.set_status("LAN MVP: esta acción la gestiona el anfitrión");
             return;
         }
         if s.lan_client && a == Action::Rotate {
-            s.build_dir = s.build_dir.cw();
+            s.lan_rotate();
             return;
         }
         if s.lan_client && a == Action::Lifecycle(Choice::RequestExit) {
@@ -28,7 +31,8 @@ impl DesktopUi {
             | Action::LanJoin(_)
             | Action::LanManual
             | Action::LanConnect
-            | Action::LanLeave => unreachable!(),
+            | Action::LanLeave
+            | Action::LanRetry => unreachable!(),
             Action::AudioMute => self.audio_muted = !self.audio_muted,
             Action::Lifecycle(choice) => self.lifecycle_action(s, choice),
             Action::Close => self.close(s),

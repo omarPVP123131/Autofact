@@ -1,7 +1,20 @@
 //! Limited guest controls: inspect/camera/tools and queued build/demolish requests.
 //! No speculative world mutation and no autonomous factory simulation.
 use super::*;
+use crate::native_lan::configuration::{queue, read, wire_kind};
+use autofact_net::Setting;
 impl Session {
+    pub(crate) fn lan_rotate(&mut self) {
+        if self.tool == Tool::Inspect {
+            if let Some(cell) = self.selected_cell.or(self.hover_cell) {
+                if let Some(d) = read(&self.world, cell.0, cell.1, Setting::Direction) {
+                    queue(self, cell, Setting::Direction, (d + 1) % 4);
+                    return;
+                }
+            }
+        }
+        self.build_dir = self.build_dir.cw();
+    }
     pub(crate) fn advance_remote_engineer(&mut self, dt: f32, input: &FrameInput) {
         self.update_engineer(dt, input);
     }
@@ -26,8 +39,11 @@ impl Session {
         safe.new_starter_pressed = false;
         safe.toggle_pause_pressed = false;
         self.update_tool_commands(w, h, &safe);
+        if input.cycle_filter_pressed {
+            crate::native_lan::configuration::cycle(self);
+        }
         if input.rotate_pressed {
-            self.build_dir = self.build_dir.cw();
+            self.lan_rotate();
         }
         let over_ui = |_: f32, _: f32| false;
         self.update_hover(input, &over_ui);
@@ -41,7 +57,7 @@ impl Session {
             self.sim_time += dt;
         }
         self.vfx.update(dt);
-        if input.left_pressed && !self.was_left_down {
+        if input.left_pressed && !self.was_left_down && self.remote_engineer.is_some() {
             if let Some((x, y)) = self.hover_cell {
                 let command = match self.tool {
                     Tool::Build(k) => {
@@ -75,22 +91,5 @@ impl Session {
         self.was_left_down = input.left_down;
         self.update_camera_follow(dt, w, h, active);
         self.update_display_commands(dt, w, h, &safe);
-    }
-}
-fn wire_kind(k: BuildKind) -> u8 {
-    use BuildKind::*;
-    match k {
-        Belt => 1,
-        Underground => 2,
-        Inserter => 3,
-        Splitter => 4,
-        Miner => 5,
-        Smelter => 6,
-        Assembler => 7,
-        Silo => 8,
-        Lab => 9,
-        PowerPole => 10,
-        CoalGenerator => 11,
-        Depot => 14,
     }
 }

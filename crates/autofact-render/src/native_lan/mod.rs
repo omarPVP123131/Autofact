@@ -1,6 +1,8 @@
 //! Two engineers, one authoritative factory. Full snapshots are deliberately MVP-only.
 mod authority;
 mod client;
+pub(crate) mod configuration;
+mod recovery;
 use crate::{FrameInput, HudConfig, Session};
 use autofact_net::{
     discovery::{Advertiser, Scanner},
@@ -18,6 +20,11 @@ pub(crate) struct NativeLan {
     guest: Option<Box<Session>>,
     backup: Option<Box<Session>>,
     ready: bool,
+    endpoint: Option<SocketAddr>,
+    ping_id: u64,
+    ping_wait: Option<(u64, Instant)>,
+    last_ping: Instant,
+    pub latency_ms: Option<u128>,
     last_seq: u64,
     seq: u64,
     movement: (f32, f32),
@@ -39,6 +46,11 @@ impl Default for NativeLan {
             guest: None,
             backup: None,
             ready: false,
+            endpoint: None,
+            ping_id: 0,
+            ping_wait: None,
+            last_ping: Instant::now(),
+            latency_ms: None,
             last_seq: 0,
             seq: 0,
             movement: (0., 0.),
@@ -73,6 +85,8 @@ impl NativeLan {
             format!("Anfitrión :{GAME_PORT} · descubrimiento no disponible; usa IP")
         };
         self.listener = Some(listener);
+        self.endpoint = None;
+        self.reset_probe();
         s.set_status(self.status.clone());
         Ok(())
     }
@@ -94,6 +108,8 @@ impl NativeLan {
         next.lan_client = true;
         self.backup = Some(Box::new(std::mem::replace(s, next)));
         self.peer = Some(Peer::connect(addr));
+        self.endpoint = Some(addr);
+        self.reset_probe();
         self.connected = Instant::now();
         self.ready = false;
         self.seq = 0;
@@ -109,6 +125,7 @@ impl NativeLan {
         self.advertiser = None;
         self.guest = None;
         self.ready = false;
+        self.reset_probe();
         self.movement = (0., 0.);
         s.remote_engineer = None;
         if let Some(old) = self.backup.take() {
@@ -214,6 +231,7 @@ impl NativeLan {
                 }
             }
         } else {
+            self.send_probe();
             self.send_client(s, input)
         }
     }
@@ -238,3 +256,8 @@ fn remote(p: Pose) -> [f32; 4] {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod configuration_tests;
+#[cfg(test)]
+mod recovery_tests;

@@ -345,6 +345,24 @@ impl DesktopUi {
         text.insert_str(tail, &format!(",\"placement_probes\":[{}]", probes));
         let tail = text.rfind('}').unwrap();
         text.insert_str(tail,&format!(",\"lan_active\":{},\"lan_host\":{},\"lan_client\":{},\"lan_status\":{},\"remote_engineer\":{},\"audio_muted\":{}",self.lan.active(),self.lan.hosting(),s.lan_client,qa_json(&self.lan.status),s.remote_engineer.map(|p|format!("{:?}",p)).unwrap_or("null".into()),self.audio_muted));
+        let settings = [
+            autofact_net::Setting::Direction,
+            autofact_net::Setting::Filter,
+            autofact_net::Setting::SmelterMode,
+            autofact_net::Setting::Recipe,
+            autofact_net::Setting::UndergroundExit,
+            autofact_net::Setting::Enabled,
+        ]
+        .iter()
+        .filter_map(|&setting| {
+            let (x, y) = s.selected_cell?;
+            crate::native_lan::configuration::read(&s.world, x, y, setting)
+                .map(|v| format!("\"{}\":{}", setting as u8, v))
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+        let tail = text.rfind('}').unwrap();
+        text.insert_str(tail,&format!(",\"lan_rtt_ms\":{},\"lan_detail\":{},\"lan_can_retry\":{},\"lan_selected_settings\":{{{}}}",self.lan.latency_ms.map(|n|n.to_string()).unwrap_or("null".into()),qa_json(&self.lan.connection_detail()),self.lan.can_retry(),settings));
         let tail = text.rfind('}').unwrap();
         text.insert_str(tail, &format!(",\"focus_ready\":{}", self.focus_ready));
         let path = std::path::Path::new(&dir);

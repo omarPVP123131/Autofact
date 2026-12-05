@@ -21,6 +21,7 @@ impl DesktopUi {
     pub(super) fn lan_action(&mut self, s: &mut Session, a: Action) -> bool {
         let result = match a {
             Action::LanHost => self.lan.host(s),
+            Action::LanRetry => self.lan.retry(s),
             Action::LanScan => self.lan.scan(),
             Action::LanJoin(i) => {
                 let addr = self
@@ -177,16 +178,17 @@ impl DesktopUi {
             self.lan.manual_open,
             !self.lan.active(),
         );
-        c.rect(Rect::new(235, 60, 470, 64), PANEL, 0);
-        c.text(&self.lan.status, 245, 76, 11, false, MUTED);
-        c.text(
-            "LAN MVP · 2 ingenieros · solo red de confianza",
-            245,
-            98,
-            11,
+        self.button(
+            c,
+            Rect::new(12, y + 120, 210, 35),
+            "Reintentar LAN",
+            Action::LanRetry,
             false,
-            MUTED,
+            self.lan.can_retry(),
         );
+        c.rect(Rect::new(235, 60, 600, 64), PANEL, 0);
+        c.text(&self.lan.status, 245, 76, 11, false, MUTED);
+        c.text(&self.lan.connection_detail(), 245, 98, 11, false, MUTED);
         let found: Vec<_> = self
             .lan
             .scanner
@@ -247,7 +249,7 @@ mod tests {
             Action::Demo,
             Action::Mode,
             Action::Pause,
-            Action::Command(1),
+            Action::Command(1), // no initial snapshot: must not even queue a setting
             Action::Craft(1),
             Action::Cancel(0),
             Action::StartResearch,

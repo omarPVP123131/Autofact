@@ -1,9 +1,11 @@
-//! LAN v1: bounded binary protocol, TCP transport and optional UDP discovery.
+//! LAN v2: bounded binary protocol, TCP transport and optional UDP discovery.
 //! Trusted local networks only. No encryption, authentication, file paths or code execution.
 pub mod discovery;
 pub mod protocol;
+mod settings;
 pub mod transport;
 pub use protocol::{Command, Packet, Pose, MAX_FRAME, VERSION};
+pub use settings::Setting;
 pub use transport::Peer;
 pub const GAME_PORT: u16 = 45835;
 pub const DISCOVERY_PORT: u16 = 45834;

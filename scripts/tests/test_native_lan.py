@@ -24,6 +24,13 @@ def ids(env):
     return set(p.stdout.splitlines())
 def settle(p):
     p.focus();p.refresh();p.refresh()
+def reveal(p,action,up=False):
+    # Inspector sections below the fold are reached with actual OS wheel input.
+    for _ in range(24):
+        if any(h['action']==action and h['enabled'] for h in p.state()['hits']):return
+        p.move(650,500);p.cmd('xdotool','click','4' if up else '5');p.refresh();p.refresh()
+    raise AssertionError(('Inspector action not visible',action))
+
 def close(p,game):
     if game.poll() is not None:return
     settle(p)
@@ -37,7 +44,7 @@ def close(p,game):
 with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
     tmp=Path(tmp);games=[];pilots=[];logs=[]
     try:
-        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
+        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 6 4 E auto none 60 0 0 0 0\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
             env=dict(os.environ,AUTOFACT_DATA_DIR=str(tmp/name/'data'),AUTOFACT_QA_DIR=str(tmp/name/'qa'),LIBGL_ALWAYS_SOFTWARE='1')
             f=tmp/(name+'.map');f.write_text(fixture)
             sp.run([str(BIN),'--import-legacy',str(f)],env=env,check=True,capture_output=True)
@@ -57,6 +64,21 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         host.wait(lambda s:s['remote_engineer'] is not None,20)
         check('udp_discovery_and_tcp_join',True)
         check('distinct_engineers',guest.state()['player']!=host.state()['player'])
+        guest.wait(lambda s:s['lan_rtt_ms'] is not None,15)
+        check('latency_measured_for_current_connection',True)
+        guest.key('Escape');guest.click('Tool(0)')
+        probe=next(p for p in guest.state()['construction_probes'] if p['cell']==[6,4]);guest.point(*map(int,probe['screen']))
+        guest.wait(lambda s:any(h['action']=='Command(17)' for h in s['hits']))
+        guest.click('Command(17)');guest.wait(lambda s:s['lan_selected_settings'].get('3')==2)
+        host.wait(lambda s:s['world_signature']==guest.state()['world_signature'])
+        check('guest_smelter_mode_authoritative_and_replicated',True)
+        reveal(guest,'Direction(3)');guest.click('Direction(3)');guest.wait(lambda s:s['lan_selected_settings'].get('1')==0)
+        host.wait(lambda s:s['world_signature']==guest.state()['world_signature'])
+        check('guest_absolute_orientation_uses_ui_north_not_east',True)
+        reveal(guest,'Command(36)',up=True);guest.click('Command(36)');guest.wait(lambda s:s['lan_selected_settings'].get('6')==0)
+        host.wait(lambda s:s['world_signature']==guest.state()['world_signature'])
+        check('guest_machine_pause_is_shared_not_factory_pause',host.state()['paused'])
+        guest.shot(OUT/'guest-machine-settings.png')
         guest.key('Escape');guest.key('space');check('guest_cannot_toggle_host_pause',guest.state()['paused'] and host.state()['paused'])
         guest.key('1');probe=next(p for p in guest.state()['placement_probes'] if p['cell']==[10,4]);guest.move(*map(int,probe['screen']));guest.wait(lambda s:s['placement']=='OK')
         before=host.state()['entities'];guest.point(*map(int,probe['screen']))
@@ -76,6 +98,15 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         guest.key('Escape');settle(host);host.click('System');host.click('LanLeave')
         guest.wait(lambda s:not s['lan_client'],15)
         check('host_disconnect_restores_guest_without_writing',guest.state()['world_signature']==original and guest_save.read_bytes()==save_bytes)
+        settle(guest);guest.click('System');guest.click('LanRetry')
+        guest.wait(lambda s:not s['lan_client'] and s['lan_can_retry'],15)
+        check('failed_retry_restores_local_without_writing',guest.state()['world_signature']==original and guest_save.read_bytes()==save_bytes)
+        settle(host);host.click('LanHost');host.wait(lambda s:s['lan_host'])
+        settle(guest);guest.click('LanRetry');guest.wait(lambda s:s['lan_client'] and s['remote_engineer'] is not None,15)
+        check('retry_button_rejoins_same_endpoint',True)
+        guest.wait(lambda s:s['lan_rtt_ms'] is not None,15)
+        check('retry_gets_fresh_snapshot_without_replaying_commands',guest.state()['world_signature']==host.state()['world_signature'])
+        guest.shot(OUT/'reconnected.png')
         for p,g in zip(pilots,games):close(p,g)
         result=dict(passed=True,checks=checks,binary_sha256=hashlib.sha256(BIN.read_bytes()).hexdigest(),backend='CPU'if CPU else 'OpenGL Mesa',limits=['two processes on one Linux sandbox, not two physical PCs','no physical audio listening or Windows firewall validation'])
         (OUT/'resultados.json').write_text(json.dumps(result,ensure_ascii=False,indent=2));print(json.dumps(result,ensure_ascii=False))

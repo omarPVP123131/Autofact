@@ -36,12 +36,20 @@ impl NativeLan {
                 }
                 Ok(())
             }
+            Packet::Pong(n) if self.ready => {
+                self.receive_probe(n);
+                Ok(())
+            }
+            Packet::Hello(_) => Err(format!(
+                "Protocolo LAN incompatible; ambos deben usar versión {VERSION}"
+            )),
             Packet::Ack { ok, .. } if self.ready => {
                 if ok {
-                    s.emit_sfx(2)
+                    s.emit_sfx(2);
+                    s.set_status("Acción LAN confirmada por el anfitrión");
                 } else {
                     s.set_status(
-                        "El anfitrión rechazó la construcción: espacio, terreno o recursos",
+                        "Acción LAN rechazada: estado cambió, máquina ocupada, nivel o recursos; revisa y reintenta",
                     )
                 };
                 Ok(())
@@ -70,6 +78,10 @@ impl NativeLan {
                 self.last_send = Instant::now()
             }
         }
+        if s.remote_engineer.is_none() {
+            s.lan_commands.clear();
+            return;
+        }
         for c in std::mem::take(&mut s.lan_commands) {
             self.seq = self.seq.wrapping_add(1);
             if !self.peer.as_ref().is_some_and(|p| {
@@ -78,7 +90,7 @@ impl NativeLan {
                     command: c,
                 })
             }) {
-                s.set_status("Cola LAN llena: repite la construcción");
+                s.set_status("Cola LAN llena: la acción no se reenvía; revisa y repite");
                 break;
             }
         }

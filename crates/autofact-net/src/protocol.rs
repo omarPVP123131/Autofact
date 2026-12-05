@@ -1,5 +1,6 @@
 //! Strict framing payloads. Decode validates sizes, enums, floats and trailing bytes.
-pub const VERSION: u16 = 1;
+use crate::Setting;
+pub const VERSION: u16 = 2;
 pub const MAX_FRAME: usize = 1024 * 1024;
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Pose {
@@ -10,12 +11,30 @@ pub struct Pose {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
-    Build { kind: u8, x: i32, y: i32, dir: u8 },
-    Demolish { x: i32, y: i32 },
+    Build {
+        kind: u8,
+        x: i32,
+        y: i32,
+        dir: u8,
+    },
+    Demolish {
+        x: i32,
+        y: i32,
+    },
+    Configure {
+        kind: u8,
+        x: i32,
+        y: i32,
+        setting: Setting,
+        expected: u8,
+        value: u8,
+    },
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Packet {
     Hello(u16),
+    Ping(u64),
+    Pong(u64),
     Move {
         seq: u64,
         x: f32,
@@ -114,6 +133,10 @@ pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
             o.push(1);
             o.extend(v.to_le_bytes())
         }
+        Packet::Ping(n) | Packet::Pong(n) => {
+            o.push(if matches!(p, Packet::Ping(_)) { 7 } else { 8 });
+            o.extend(n.to_le_bytes());
+        }
         Packet::Move { seq, x, y } => {
             o.push(2);
             o.extend(seq.to_le_bytes());
@@ -128,6 +151,18 @@ pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
                     o.extend([1, *kind, *dir]);
                     o.extend(x.to_le_bytes());
                     o.extend(y.to_le_bytes())
+                }
+                Command::Configure {
+                    kind,
+                    x,
+                    y,
+                    setting,
+                    expected,
+                    value,
+                } => {
+                    o.extend([3, *kind, *setting as u8, *expected, *value]);
+                    o.extend(x.to_le_bytes());
+                    o.extend(y.to_le_bytes());
                 }
                 Command::Demolish { x, y } => {
                     o.push(2);
@@ -203,6 +238,26 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
                     x: r.i32()?,
                     y: r.i32()?,
                 },
+                3 => {
+                    let kind = r.u8()?;
+                    let setting = Setting::from_wire(r.u8()?)?;
+                    let expected = r.u8()?;
+                    let value = r.u8()?;
+                    if (!(1..=11).contains(&kind) && kind != 14)
+                        || !setting.valid(expected)
+                        || !setting.valid(value)
+                    {
+                        return Err("Ajuste LAN inválido".into());
+                    }
+                    Command::Configure {
+                        kind,
+                        x: r.i32()?,
+                        y: r.i32()?,
+                        setting,
+                        expected,
+                        value,
+                    }
+                }
                 _ => return Err("Comando desconocido".into()),
             };
             Packet::Request { seq, command }
@@ -220,6 +275,8 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
             ok: r.boolean()?,
         },
         6 => Packet::Error(r.text(256)?),
+        7 => Packet::Ping(r.u64()?),
+        8 => Packet::Pong(r.u64()?),
         _ => return Err("Paquete desconocido".into()),
     };
     if !r.0.is_empty() {
@@ -234,6 +291,19 @@ mod tests {
     fn strict_roundtrip_and_every_truncation() {
         for p in [
             Packet::Hello(VERSION),
+            Packet::Ping(123),
+            Packet::Pong(123),
+            Packet::Request {
+                seq: 3,
+                command: Command::Configure {
+                    kind: 7,
+                    x: -10,
+                    y: 10,
+                    setting: Setting::Recipe,
+                    expected: 0,
+                    value: 2,
+                },
+            },
             Packet::Move {
                 seq: 9,
                 x: -1.,
@@ -294,5 +364,71 @@ mod tests {
         })
         .is_err());
         assert!(decode(&vec![1; MAX_FRAME + 1]).is_err());
+    }
+}
+
+#[cfg(test)]
+mod setting_tests {
+    use super::*;
+    #[test]
+    fn every_setting_value_kind_truncation_and_trailing_byte_is_checked() {
+        for setting in [
+            Setting::Direction,
+            Setting::Filter,
+            Setting::SmelterMode,
+            Setting::Recipe,
+            Setting::UndergroundExit,
+            Setting::Enabled,
+        ] {
+            for value in 0..=255 {
+                let p = Packet::Request {
+                    seq: 1,
+                    command: Command::Configure {
+                        kind: 7,
+                        x: 10,
+                        y: -10,
+                        setting,
+                        expected: 0,
+                        value,
+                    },
+                };
+                assert_eq!(encode(&p).is_ok(), setting.valid(value));
+                if let Ok(bytes) = encode(&p) {
+                    assert_eq!(decode(&bytes).unwrap(), p);
+                    for n in 0..bytes.len() {
+                        assert!(decode(&bytes[..n]).is_err());
+                    }
+                    let mut extra = bytes;
+                    extra.push(0);
+                    assert!(decode(&extra).is_err());
+                }
+            }
+        }
+        assert!(Setting::from_wire(0).is_err());
+        assert!(Setting::from_wire(7).is_err());
+        assert!(encode(&Packet::Request {
+            seq: 1,
+            command: Command::Configure {
+                kind: 255,
+                x: 0,
+                y: 0,
+                setting: Setting::Enabled,
+                expected: 0,
+                value: 1
+            }
+        })
+        .is_err());
+        assert!(encode(&Packet::Request {
+            seq: 1,
+            command: Command::Configure {
+                kind: 7,
+                x: 0,
+                y: 0,
+                setting: Setting::Recipe,
+                expected: 255,
+                value: 1
+            }
+        })
+        .is_err());
     }
 }

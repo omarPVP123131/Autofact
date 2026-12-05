@@ -97,6 +97,40 @@ fn two_process_authoritative_coop_contract() {
             dir: 1,
         });
         wait(&mut lan, &mut s, |_, s| s.world.belt_at(10, 10).is_some());
+        let config = Command::Configure {
+            kind: 1,
+            x: 10,
+            y: 10,
+            setting: autofact_net::Setting::Direction,
+            expected: 1,
+            value: 0,
+        };
+        s.lan_commands.push(config);
+        wait(&mut lan, &mut s, |_, s| {
+            s.world
+                .belt_at(10, 10)
+                .and_then(|id| s.world.belts.get(id))
+                .is_some_and(|b| b.dir == crate::Dir::North)
+        });
+        wait(&mut lan, &mut s, |l, _| l.latency_ms.is_some());
+        s.lan_commands.push(config); // stale, not a second relative rotation
+        wait(&mut lan, &mut s, |_, s| s.status.contains("rechazada"));
+        assert_eq!(
+            s.world
+                .belts
+                .get(s.world.belt_at(10, 10).unwrap())
+                .unwrap()
+                .dir,
+            crate::Dir::North
+        );
+        lan.leave(&mut s);
+        assert_eq!(s.world.save_to_string(), original);
+        assert!(lan.can_retry());
+        assert!(s.lan_commands.is_empty());
+        lan.retry(&mut s).unwrap();
+        wait(&mut lan, &mut s, |l, s| {
+            l.ready && s.remote_engineer.is_some()
+        });
         let before = s.player_x;
         for _ in 0..30 {
             lan.before_frame(&mut s, 0.02);

@@ -110,13 +110,15 @@ mod tests {
     fn discovery_uses_source_ip_and_rejects_bad_versions() {
         let a = "10.0.0.2:999".parse().unwrap();
         assert_eq!(
-            parse(b"AUTOFACT-LAN 1 45835", a).unwrap().to_string(),
+            parse(format!("AUTOFACT-LAN {VERSION} 45835").as_bytes(), a)
+                .unwrap()
+                .to_string(),
             "10.0.0.2:45835"
         );
         for b in [
-            b"AUTOFACT-LAN 2 45835".as_slice(),
-            b"AUTOFACT-LAN 1 0",
-            b"AUTOFACT-LAN 1 45835 injected",
+            b"AUTOFACT-LAN 1 45835".as_slice(),
+            b"AUTOFACT-LAN 2 0",
+            b"AUTOFACT-LAN 2 45835 injected",
         ] {
             assert!(parse(b, a).is_none())
         }

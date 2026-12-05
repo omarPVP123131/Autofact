@@ -2,7 +2,7 @@
 
 ## Jugar
 
-Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
+El protocolo actual es **LAN v2**, incompatible con el MVP v1. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
 No se necesitan cuenta, servidor externo, navegador ni servicios de Internet.
 El transporte de este MVP es IPv4, sin cifrado ni autenticación: **no abrir los
 puertos al exterior ni reenviarlos en el router**. No usarlo en una red pública.
@@ -16,6 +16,15 @@ puertos al exterior ni reenviarlos en el router**. No usarlo en una red pública
    IP…**: escribir la IPv4 local del anfitrión, opcionalmente `:puerto`, y Enter.
 5. **Sistema → Desconectar LAN** termina la conexión. El invitado recupera su
    sesión local anterior completa, sin copiar la fábrica recibida sobre su guardado.
+6. Tras un corte o intento fallido, **Sistema → Reintentar LAN** usa la última IP
+   y puerto, sin volver a escribirlos. Es un intento explícito, no un bucle automático.
+   Puede cancelarse con Desconectar LAN mientras conecta. Al fallar se restaura la
+   sesión local actual, incluso si la modificaste entre intentos. El endpoint solo
+   vive en memoria; no hay credenciales ni identidad de ingeniero persistente.
+
+Sistema muestra el endpoint, conexión/espera y número de ingenieros. El invitado
+muestra además **RTT** medido por ida y vuelta, no latencia de un solo sentido.
+Una medida anterior se descarta al desconectar o si caduca la sonda.
 
 Firewall del anfitrión, **solo perfil de red privada**:
 
@@ -49,14 +58,28 @@ Para alojar una partida guardada propia, usar el menú después de cargarla;
 - El anfitrión valida y ejecuta toda construcción, sus costos y demoliciones.
   El invitado coloca estructuras con clic individual, `R` cambia la orientación de
   colocación y `X` + clic solicita demolición. No hay construcción especulativa local.
-- El anfitrión conserva las herramientas completas. En el invitado, configurar
-  máquinas, crafting, investigación, láser, losas, acciones de mochila y trazado
-  por lotes están bloqueados en este primer MVP. Los botones todavía visibles
-  informan de esa limitación; no alteran una copia divergente de la fábrica.
+- El invitado puede configurar **orientación**, filtros de brazos/divisores,
+  entrada/salida subterránea, modo de horno, receta de ensambladora y activación
+  individual de máquinas desde el inspector. `R` en modo inspección solicita una
+  rotación; `F` sin ventana modal cicla el ajuste compatible bajo selección/cursor.
+  Cambiar receta/metal requiere máquina vacía y sin ciclo en curso, y nivel válido.
+  No se transfieren inventarios como efecto de configurar.
+- Cada ajuste lleva tipo de estructura y valor observado. El anfitrión rechaza un
+  cambio si ese campo ya cambió: revisa el resultado antes de repetir. Pulsaciones
+  rápidas sobre el mismo snapshot pueden rechazarse; no se predicen localmente.
+  Los ajustes son absolutos, no toggles retransmitidos. La validación es por celda,
+  tipo y campo, no identidad persistente de una máquina reconstruida en el mismo sitio.
+- El anfitrión conserva las herramientas completas. Crafting, investigación, láser,
+  losas, mochila, rutas de camiones, copiar/pegar configuración y trazado por lotes
+  siguen bloqueados para el invitado. Los botones todavía visibles informan de esa
+  limitación; no alteran una copia divergente de la fábrica.
 - Solo el anfitrión guarda. Mientras LAN esté activa no se permite sustituir la
   fábrica por otra carga/nueva partida. Primero hay que desconectar.
 - Al desaparecer la conexión, el anfitrión continúa su fábrica y el invitado
   recupera la suya. Una nueva conexión crea un nuevo ingeniero junto al anfitrión.
+  No se reenvían acciones pendientes de una sesión anterior ni se afirma que una
+  acción sin confirmación no llegó: el anfitrión pudo ejecutarla antes del corte.
+  Tras reconectar, inspecciona la fábrica recibida antes de repetirla.
 
 ## Foco de ventana y sonido
 

@@ -21,10 +21,16 @@ impl NativeLan {
                     self.peer.as_ref().unwrap().send(Packet::Hello(VERSION));
                     Ok(())
                 }
-                _ => Err("Protocolo LAN incompatible".into()),
+                _ => Err(format!(
+                    "Protocolo LAN incompatible; ambos deben usar versión {VERSION}"
+                )),
             };
         }
         match p {
+            Packet::Ping(n) => {
+                self.peer.as_ref().unwrap().send(Packet::Pong(n));
+                Ok(())
+            }
             Packet::Move { seq, x, y } => {
                 if seq > self.last_seq {
                     self.last_seq = seq;
@@ -115,6 +121,7 @@ pub(super) fn apply_command(s: &mut Session, c: Command) -> bool {
                 .is_ok()
         }
         Command::Demolish { x, y } => s.world.demolish_at(x, y, s.build_mode).is_some(),
+        Command::Configure { .. } => super::configuration::apply(s, c),
     }
 }
 #[cfg(test)]

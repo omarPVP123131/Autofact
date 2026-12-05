@@ -5,9 +5,13 @@
 | Módulo | Responsabilidad |
 |---|---|
 | `autofact-net/protocol.rs` | Payloads binarios versionados, tamaño máximo, validación estricta y roundtrip |
+| `autofact-net/settings.rs` | Dominio cerrado y rangos de los seis ajustes de máquina |
 | `autofact-net/transport.rs` | TCP en worker, framing parcial, backpressure y desconexión |
 | `autofact-net/discovery.rs` | Consulta broadcast y respuestas UDP; IP tomada del datagrama |
 | `autofact-render/native_lan/` | Ciclo anfitrión/invitado, validación de autoridad y réplica |
+| `native_lan/configuration.rs` | Lectura, cola acotada y compare-and-set autoritativo sin selección del anfitrión |
+| `native_lan/recovery.rs` | Reintento explícito, endpoint y sondas RTT descartables |
+| `desktop/lan_machine.rs` | Allowlist del inspector invitado → solicitudes de ajuste |
 | `desktop/lan.rs` | Menú, conexión IPv4 manual y política de acciones del invitado |
 | `session/update/lan_client.rs` | Cámara/herramientas observacionales; solicitudes, nunca ticks o disco |
 | `native_focus.rs` | Gate común anterior a UI/Session para CPU y OpenGL |
@@ -36,11 +40,32 @@ El invitado conserva su Session original en memoria y recibe una réplica tempor
 El lector transaccional existente instala snapshots válidos; una carga inválida no
 publica un mundo parcial. Al desconectar se restaura la Session original; el frame
 de desconexión no procesa entrada sobre ella. No se llama a SaveStorage desde el
-update del invitado, y sus acciones UI mutantes se deniegan explícitamente.
+update del invitado. Las acciones UI mutantes permitidas se convierten en solicitudes;
+el resto se deniega explícitamente.
 
-## Presupuestos de red v1
+## Ajustes y recuperación v2
 
-- TCP con prefijo `u32` LE y payload de hasta 1 MiB; Hello exige versión 1.
+`Configure` contiene celda, tipo de estructura, campo, valor esperado y deseado.
+No cruza la red ningún comando UI/ABI genérico. Se valida dominio en decoder y
+aplicación, compatibilidad, estado esperado, nivel y máquina vacía para receta/modo.
+No se cambian selección, cámara, herramienta ni ingeniero del anfitrión. Las
+secuencias evitan duplicados; compare-and-set impide pisar un campo cambiado desde
+el snapshot. No es identidad persistente: reconstruir el mismo tipo con idéntico
+campo en esa celda no se distingue, ni hay bloqueo por jugador o transacciones multiajuste.
+Las confirmaciones describen aceptación, no sustituyen el snapshot del mundo.
+
+Reintentar conserva únicamente la última dirección válida. Cada intento guarda la
+Session local actual en un nuevo backup y descarta la réplica al fallar/cancelar.
+Se reinician secuencias, snapshot y sonda; no se persiste ni reproduce la cola vieja.
+Un corte puede perder la confirmación de una acción ya ejecutada: no se garantiza
+exactly-once entre conexiones. Se consulta la fábrica nueva antes de repetirla.
+Ping/Pong usa un token separado de secuencias de acciones; una sonda por segundo,
+una pendiente, descarte a los tres segundos y reset al conectar/desconectar. La
+medida incluye cola e hilo de aplicación, no es latencia de red pura ni unilateral.
+
+## Presupuestos de red v2
+
+- TCP con prefijo `u32` LE y payload de hasta 1 MiB; Hello exige versión 2.
 - Canales de ocho paquetes por sentido, máximo dieciséis paquetes de aplicación
   por frame y lecturas/escrituras no bloqueantes en un worker cancelable.
 - Buffer de recepción limitado a dos tramas máximas más prefijos; permite que
@@ -94,7 +119,9 @@ costos, rechazo de snapshot, aislamiento del invitado, segundo ingeniero render-
 preferencias, síntesis acotada y un contrato de cooperación con **dos procesos**.
 Los pilotos nuevos de foco/LAN usan X11 y observación QA de solo lectura. La prueba
 LAN por menú recorre descubrimiento UDP, conexión TCP, construcción en ambos sentidos,
-movimiento separado, guardado protegido, reconexión manual y restauración local.
+movimiento separado, ajustes por inspector, guardado protegido, reconexión manual,
+reintento fallido/exitoso, RTT y restauración local. Contratos adicionales comprueban
+estado obsoleto, tipo/campo inválido, máquina ocupada, nivel y no replay entre intentos.
 
 Las tentativas fallidas se conservan en el archivo de auditoría y no cuentan como
 passes. El binario final probado se copia a una ruta de evidencia inmutable para no

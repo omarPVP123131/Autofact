@@ -29,6 +29,7 @@ mod qa;
 use accessibility::*;
 mod input_boundary;
 mod lan;
+mod lan_machine;
 mod text_input;
 #[cfg(feature = "window")]
 pub(crate) use text_input::NativeTextInput;
@@ -120,6 +121,7 @@ pub enum Action {
     LanManual,
     LanConnect,
     LanLeave,
+    LanRetry,
     Lifecycle(crate::native_flow::Choice),
     Close,
     Inventory,
