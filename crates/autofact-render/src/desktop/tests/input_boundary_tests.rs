@@ -400,3 +400,47 @@ fn buffered_route_keeps_its_held_gesture_and_commits_only_on_real_release() {
     assert!(ui.construction.route.is_none());
     assert_eq!(s.world.belts.iter().count(), 3);
 }
+
+#[test]
+fn middle_drag_started_on_hud_does_not_resume_after_leaving_hit_rectangle() {
+    let (mut ui, mut s) = setup();
+    ui.draw(&s, &mut vec![0; 1100 * 820], 1100, 820);
+    let r = ui.physical_rect(
+        ui.hits
+            .iter()
+            .find(|h| h.action == Action::Inventory)
+            .unwrap()
+            .rect,
+    );
+    let mut f = FrameInput {
+        mouse_pos: Some(((r.x + r.w / 2) as f32, (r.y + r.h / 2) as f32)),
+        orbit_yaw_delta: 0.3,
+        ..FrameInput::default()
+    };
+    ui.input(
+        &mut s,
+        &mut f,
+        Keys {
+            orbit_drag: true,
+            ..Keys::default()
+        },
+    );
+    assert_eq!(f.orbit_yaw_delta, 0.);
+    let mut f = FrameInput {
+        mouse_pos: Some((500., 400.)),
+        orbit_yaw_delta: 0.3,
+        ..FrameInput::default()
+    };
+    ui.input(
+        &mut s,
+        &mut f,
+        Keys {
+            orbit_drag: true,
+            ..Keys::default()
+        },
+    );
+    assert_eq!(
+        f.orbit_yaw_delta, 0.,
+        "leaving HUD must not transfer a held gesture to world"
+    );
+}

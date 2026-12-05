@@ -75,6 +75,22 @@ with tempfile.TemporaryDirectory(prefix='autofact-input-') as tmp:
             pilot.wait(lambda s: s['screen'] == 'Playing')
             key('space')
             pilot.wait(lambda s: s['paused'])
+            # A middle drag begun on a HUD button must not orbit after leaving it.
+            for _ in range(8):
+                pilot.refresh()
+            hit = next(h for h in pilot.state()['hits'] if h['action'] == 'Inventory' and h['enabled'])
+            x, y, w, h = hit['rect']
+            pilot.move(x + w // 2, y + h // 2)
+            before = pilot.state()
+            pilot.cmd('xdotool', 'mousedown', '2')
+            pilot.refresh()
+            pilot.refresh()
+            pilot.move(600, 400)
+            pilot.refresh()
+            pilot.cmd('xdotool', 'mouseup', '2')
+            pilot.refresh()
+            pilot.refresh()
+            stable(before, 'hud_middle_drag_owned_through_release')
             click('LocateIssue(Input)')
             for _ in range(8):
                 pilot.refresh()

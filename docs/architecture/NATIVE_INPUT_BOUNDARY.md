@@ -49,7 +49,7 @@ proyección, límites de órbita ni fórmulas del ray-picking.
 
 ## Regresión y límites
 
-Catorce contratos en `desktop/tests/input_boundary_tests.rs` cubren comandos,
+Quince contratos en `desktop/tests/input_boundary_tests.rs` cubren comandos,
 frames de cierre, texto, F5/F9, botones intencionales, captura central, latches,
 N/inicio, tramos de cinta y foco de cámara/geometry nueva a varias escalas.
 Se conserva el contrato previo de hover físico y muestreo escalado.

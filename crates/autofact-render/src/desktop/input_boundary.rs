@@ -76,6 +76,11 @@ impl DesktopUi {
             }
         }
         let owns = self.route_input(s, input, keys);
+        // HUD buttons also own right/middle drags that start over them, even
+        // though the HUD itself is not a keyboard-modal panel.
+        if owns && held && !route_before && self.construction.route.is_none() {
+            self.suppress_pointer = true;
+        }
         let blocked =
             blocked_before || self.blocks_world_input(s) || self.construction.route.is_some();
         if blocked {
