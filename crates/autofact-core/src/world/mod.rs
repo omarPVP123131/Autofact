@@ -8,6 +8,7 @@ mod initialization;
 mod inventory;
 mod persistence;
 mod power;
+pub use persistence::{ReplicaEdits, ReplicaEncoder, ReplicaLayout};
 mod queries;
 mod research;
 mod simulation;

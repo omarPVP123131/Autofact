@@ -7,6 +7,7 @@ pub(super) struct Replication {
     decoder: Option<crate::native_replica::Decoder>,
     waiting_since: Option<Instant>,
     waiting_tick: u64,
+    encoder: autofact_core::world::ReplicaEncoder,
 }
 impl Default for Replication {
     fn default() -> Self {
@@ -17,6 +18,7 @@ impl Default for Replication {
             decoder: None,
             waiting_since: None,
             waiting_tick: u64::MAX,
+            encoder: Default::default(),
         }
     }
 }
@@ -43,8 +45,17 @@ impl NativeLan {
         self.metrics = Default::default();
     }
     pub(super) fn send_snapshot(&mut self, s: &mut Session) -> Result<(), String> {
+        // Keep at most two outstanding publications/control frames before doing
+        // any O(world) work. Never drop an enqueued delta or advance its baseline.
+        if self.peer.as_ref().is_some_and(|p| p.traffic().pending >= 2) {
+            self.last_send = Instant::now();
+            self.metrics.send_deferred += 1;
+            return Ok(());
+        }
         let started = Instant::now();
-        let world = s.world.save_to_string();
+        let world = self.replication.encoder.encode(&s.world);
+        self.metrics.formatted_entities = self.replication.encoder.formatted;
+        self.metrics.reused_entities = self.replication.encoder.reused;
         let tick = self.tick.wrapping_add(1);
         let host = pose(s);
         let guest = pose(self.guest.as_ref().ok_or("Falta ingeniero LAN")?);
@@ -144,6 +155,9 @@ impl NativeLan {
         if let Some(w) = prepared.world {
             s.world = w;
             s.bg_cache_key = None;
+        } else if let Some(edits) = prepared.edits {
+            self.metrics.edited_entities = edits.apply(&mut s.world)?;
+            self.metrics.incremental += 1;
         } else {
             self.metrics.parse_skipped += 1;
         }

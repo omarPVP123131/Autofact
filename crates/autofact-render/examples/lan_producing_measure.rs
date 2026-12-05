@@ -28,6 +28,7 @@ fn main() {
         let initial: u32 = w.silos.iter().map(|(_, s)| s.plate_count).sum();
         let decoder = autofact_render::native_replica::Decoder::new();
         let mut replica = World::new();
+        let mut encoder = autofact_core::world::ReplicaEncoder::default();
         let mut handoff = vec![];
         let mut old = w.save_to_string();
         let mut parse = vec![];
@@ -43,7 +44,11 @@ fn main() {
                 tick.push(t.elapsed().as_micros());
             }
             let t = Instant::now();
-            let world = w.save_to_string();
+            let world = if optimized {
+                encoder.encode(&w)
+            } else {
+                w.save_to_string()
+            };
             serial.push(t.elapsed().as_micros());
             let start = Instant::now();
             full_bytes = if optimized {
@@ -100,6 +105,8 @@ fn main() {
                 let t = Instant::now();
                 if let Some(w) = result.world {
                     replica = w;
+                } else if let Some(edits) = result.edits {
+                    edits.apply(&mut replica).unwrap();
                 }
                 handoff.push(t.elapsed().as_micros());
             } else {
@@ -109,6 +116,7 @@ fn main() {
                 sync.push(start.elapsed().as_micros());
                 handoff.push(0);
             }
+            assert_eq!(replica.save_to_string(), world);
             old = world;
         }
         let plates: u32 = w.silos.iter().map(|(_, s)| s.plate_count).sum();

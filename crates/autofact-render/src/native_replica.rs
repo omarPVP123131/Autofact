@@ -20,6 +20,7 @@ pub struct Frame {
 pub struct Prepared {
     pub frame: Frame,
     pub world: Option<World>,
+    pub edits: Option<autofact_core::world::ReplicaEdits>,
     pub parse_us: u128,
 }
 pub struct Decoder {
@@ -37,23 +38,40 @@ impl Decoder {
         let (done, rx) = mpsc::sync_channel(1);
         std::thread::spawn(move || {
             let mut previous: Option<Arc<str>> = None;
+            let mut layout = None;
             while let Ok(frame) = jobs.recv() {
                 let started = Instant::now();
                 let unchanged = previous.as_deref() == Some(&*frame.text);
-                let world = if unchanged {
-                    Ok(None)
-                } else {
-                    let mut w = World::new();
-                    w.load_from_str(&frame.text).map(|_| Some(w))
-                };
-                let result = world.map(|world| {
+                let result = (|| {
+                    let edits = if !unchanged {
+                        match previous.as_deref() {
+                            Some(old) => {
+                                autofact_core::world::ReplicaEdits::between(old, &frame.text)?
+                            }
+                            None => None,
+                        }
+                    } else {
+                        None
+                    };
+                    let edits = edits
+                        .map(|e| e.bind(layout.as_ref().ok_or("Falta topología de réplica")?))
+                        .transpose()?;
+                    let world = if unchanged || edits.is_some() {
+                        None
+                    } else {
+                        let mut w = World::new();
+                        w.load_from_str(&frame.text)?;
+                        layout = Some(autofact_core::world::ReplicaLayout::new(&w));
+                        Some(w)
+                    };
                     previous = Some(frame.text.clone());
-                    Prepared {
+                    Ok::<_, String>(Prepared {
                         frame,
                         world,
+                        edits,
                         parse_us: started.elapsed().as_micros(),
-                    }
-                });
+                    })
+                })();
                 let failed = result.is_err();
                 if done.send(result).is_err() || failed {
                     break;
@@ -141,5 +159,52 @@ mod budget_tests {
             accepted > 0 && accepted <= 3,
             "one request, one in-flight, one result; got {accepted}"
         );
+    }
+}
+
+#[cfg(test)]
+mod incremental_tests {
+    use super::*;
+    fn frame(tick: u64, progress: f32) -> Frame {
+        Frame {tick,host:Pose::default(),guest:Pose::default(),paused:false,costs:false,
+            text:format!("# Autofact save v11\nPLANET 0000000000000001 0\nBELT 10 10 E plate {progress:.4}\n").into()}
+    }
+    fn wait(d: &Decoder) -> Prepared {
+        let started = Instant::now();
+        loop {
+            if let Some(v) = d.poll() {
+                return v.unwrap();
+            }
+            assert!(started.elapsed().as_secs() < 10);
+            std::thread::yield_now();
+        }
+    }
+    #[test]
+    fn skipped_jobs_diff_against_last_delivered_decode_not_last_submitted_frame() {
+        let d = Decoder::new();
+        assert!(d.submit(frame(1, 0.)));
+        let mut w = wait(&d).world.unwrap();
+        let id = w.entity_at(10, 10).unwrap();
+        let mut accepted = 0;
+        for n in 2..1000 {
+            if d.submit(frame(n, n as f32 / 1000.)) {
+                accepted += 1;
+            }
+        }
+        assert!(accepted > 0 && accepted <= 3);
+        for _ in 0..accepted {
+            let p = wait(&d);
+            assert!(p.world.is_none());
+            assert_eq!(p.edits.as_ref().unwrap().len(), 1);
+            p.edits.unwrap().apply(&mut w).unwrap();
+            let mut canonical = World::new();
+            canonical.load_from_str(&p.frame.text).unwrap();
+            assert_eq!(w.save_to_string(), canonical.save_to_string());
+            assert_eq!(w.entity_at(10, 10), Some(id));
+        }
+        assert!(d.submit(frame(2000, 0.4)));
+        let p = wait(&d);
+        p.edits.unwrap().apply(&mut w).unwrap();
+        assert_eq!(w.belts.get(id).unwrap().progress, 0.4);
     }
 }

@@ -248,7 +248,7 @@ impl Footprint {
 }
 
 /// Minero (`1×1`): extrae `output` cada `interval` s y lo deposita hacia `dir`.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Miner {
     pub dir: Dir,
     pub timer: f32,
@@ -260,7 +260,7 @@ pub struct Miner {
 pub const UNDERGROUND_MAX_SPAN: i32 = 5;
 
 /// Cinta transportadora (`1×1`): lleva un ítem hasta el borde de salida en `dir`.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Belt {
     pub dir: Dir,
     pub item: Option<ItemType>,
@@ -268,7 +268,7 @@ pub struct Belt {
 }
 
 /// Boca de Cinta Subterránea / Túnel Logístico (`1×1`).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct UndergroundBelt {
     pub dir: Dir,
     pub is_exit: bool,
@@ -277,7 +277,7 @@ pub struct UndergroundBelt {
 }
 
 /// Brazo Insertador robótico 3D (`1×1`) con soporte de filtro selectivo.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Inserter {
     pub dir: Dir,
     pub held: Option<ItemType>,
@@ -338,7 +338,7 @@ impl SmelterMode {
 }
 
 /// Fundición / Horno industrial (`2×2`): soporta auto-detección o bloqueo de receta (`Ore -> Plate`, `CopperOre -> CopperPlate`).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Smelter {
     pub dir: Dir,
     pub mode: SmelterMode,
@@ -390,7 +390,7 @@ impl Smelter {
 }
 
 /// Ensambladora Industrial escalable (`tier = 1` -> `2×2` Mk.1, `tier = 2` -> `3×3` Mk.2, `tier = 3` -> `4×4` Mk.3).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Assembler {
     pub tier: u8,
     pub dir: Dir,
@@ -420,7 +420,7 @@ impl Assembler {
 }
 
 /// Divisor logístico direccional (`1×1`) con soporte de filtro dedicado hacia la rama izquierda (`filter_left`).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Splitter {
     pub dir: Dir,
     pub buffer: Option<ItemType>,
@@ -429,7 +429,7 @@ pub struct Splitter {
 }
 
 /// Silo / almacén industrial multi-recurso (`1×1`): almacena los 7 tipos de ítems en `extra` + campos clásicos directos.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Silo {
     pub ore_count: u32,
     pub plate_count: u32,
@@ -509,7 +509,7 @@ pub struct PodResearchCore {
 
 /// Laboratorio Modular de Calibración (`2×2`, Etapa 2 de Investigación):
 /// recibe `Módulos de Telemetría Mk.1` por cintas o Brazos Insertadores 3D y permite encadenamiento Lab-a-Lab.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Lab {
     pub dir: Dir,
     /// Proyecto elegido explícitamente en esta máquina.
@@ -527,7 +527,7 @@ pub struct PowerPole;
 /// Generador Térmico (`2×2`, Fase 3B / 3.5):
 /// recibe `Carbón Antracita` (`ItemType::Coal`, `4.0 s`) o `Xeno-Madera` (`ItemType::Wood`, `2.0 s`)
 /// por cinta, Brazo Insertador o Mochila y entrega `15.0 MW` a su red.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CoalGenerator {
     pub dir: Dir,
     pub coal: u8,
@@ -608,7 +608,7 @@ impl DepotRole {
 
 /// Estación Logística de Camiones (`2×2`, Fase 4A estilo *OpenTTD × Satisfactory*):
 /// conecta cuencas mineras lejanas con la fábrica principal sin tirar kilómetros de cintas.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Depot {
     pub dir: Dir,
     pub role: DepotRole,

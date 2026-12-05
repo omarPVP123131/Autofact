@@ -7,6 +7,7 @@ pub(crate) struct Counters {
     pub sent: AtomicU64,
     pub received: AtomicU64,
     pub full: AtomicU64,
+    pub pending: AtomicU64,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Traffic {
@@ -15,6 +16,8 @@ pub struct Traffic {
     pub sent: u64,
     pub received: u64,
     pub full: u64,
+    /// Queued plus currently writing frames; bounded by outgoing channel + one.
+    pub pending: u64,
 }
 impl Counters {
     pub fn snapshot(&self) -> Traffic {
@@ -24,6 +27,7 @@ impl Counters {
             sent: self.sent.load(Ordering::Relaxed),
             received: self.received.load(Ordering::Relaxed),
             full: self.full.load(Ordering::Relaxed),
+            pending: self.pending.load(Ordering::Relaxed),
         }
     }
 }

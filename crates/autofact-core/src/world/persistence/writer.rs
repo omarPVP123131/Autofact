@@ -1,7 +1,14 @@
-//! Canonical v11 serialization; line order and float formatting are compatibility contracts.
+//! Canonical v11 serialization; order and float formatting are compatibility contracts.
 use super::*;
-
 pub(super) fn encode(world: &World) -> String {
+    let mut s = prefix(world);
+    for (p, id) in world.spatial_entries() {
+        entity(world, p, id, &mut s);
+    }
+    suffix(world, &mut s);
+    s
+}
+pub(super) fn prefix(world: &World) -> String {
     let mut s = String::new();
     s.push_str("# Autofact save v11\n");
     s.push_str(&format!(
@@ -111,140 +118,143 @@ pub(super) fn encode(world: &World) -> String {
     for (&(x, y), &item) in &world.resources {
         s.push_str(&format!("VEIN {} {} {}\n", x, y, fmt_item(item)));
     }
-    for (p, id) in world.spatial_entries() {
-        if let Some(m) = world.miners.get(id) {
-            s.push_str(&format!(
-                "MINER {} {} {} {} {} {:.4}\n",
-                p.x,
-                p.y,
-                fmt_dir(m.dir),
-                m.interval,
-                fmt_item(m.output),
-                m.timer
-            ));
-        } else if let Some(b) = world.belts.get(id) {
-            s.push_str(&format!(
-                "BELT {} {} {} {} {:.4}\n",
-                p.x,
-                p.y,
-                fmt_dir(b.dir),
-                fmt_opt_item(b.item),
-                b.progress
-            ));
-        } else if let Some(ug) = world.undergrounds.get(id) {
-            s.push_str(&format!(
-                "UNDERGROUND {} {} {} {} {} {:.4}\n",
-                p.x,
-                p.y,
-                fmt_dir(ug.dir),
-                if ug.is_exit { "exit" } else { "in" },
-                fmt_opt_item(ug.item),
-                ug.progress
-            ));
-        } else if let Some(ins) = world.inserters.get(id) {
-            s.push_str(&format!(
-                "INSERTER {} {} {} {} {:.4} {:.4} {}\n",
-                p.x,
-                p.y,
-                fmt_dir(ins.dir),
-                fmt_opt_item(ins.held),
-                ins.swing,
-                ins.speed,
-                fmt_opt_item(ins.filter)
-            ));
-        } else if let Some(sm) = world.smelters.get(id) {
-            s.push_str(&format!(
-                "SMELTER2 {} {} {} {} {} {} {:.4} {} {} {}\n",
-                p.x,
-                p.y,
-                fmt_dir(sm.dir),
-                sm.mode.code(),
-                fmt_opt_item(sm.active_ore),
-                sm.craft_time,
-                sm.timer,
-                sm.input_ore,
-                sm.output_plates,
-                sm.out_toggle
-            ));
-        } else if let Some(asm) = world.assemblers.get(id) {
-            s.push_str(&format!(
-                "ASSEMBLER {} {} {} {} {} {:.4} {} {} {} {} {}\n",
-                p.x,
-                p.y,
-                asm.tier,
-                fmt_dir(asm.dir),
-                asm.recipe.code(),
-                asm.timer,
-                asm.in_a,
-                asm.in_b,
-                asm.in_c,
-                asm.out_count,
-                asm.out_toggle
-            ));
-        } else if let Some(sp) = world.splitters.get(id) {
-            s.push_str(&format!(
-                "SPLITTER {} {} {} {} {} {}\n",
-                p.x,
-                p.y,
-                fmt_dir(sp.dir),
-                fmt_opt_item(sp.buffer),
-                sp.rr_index,
-                fmt_opt_item(sp.filter_left)
-            ));
-        } else if let Some(sl) = world.silos.get(id) {
-            s.push_str(&format!("SILO2 {} {}", p.x, p.y));
-            for it in ItemType::ALL {
-                s.push_str(&format!(" {}", sl.count_of(it)));
-            }
-            s.push('\n');
-        } else if let Some(lab) = world.labs.get(id) {
-            s.push_str(&format!(
-                "LAB {} {} {} {} {:.4} {:.4}\n",
-                p.x,
-                p.y,
-                fmt_dir(lab.dir),
-                lab.modules,
-                lab.timer,
-                lab.research_time
-            ));
-        } else if world.power_poles.get(id).is_some() {
-            s.push_str(&format!("POWER_POLE {} {}\n", p.x, p.y));
-        } else if let Some(d) = world.depots.get(id) {
-            let target = d
-                .target_depot
-                .and_then(|t| world.positions.get(t))
-                .copied()
-                .unwrap_or(Position {
-                    x: i32::MIN,
-                    y: i32::MIN,
-                });
-            s.push_str(&format!(
-                "DEPOT {} {} {} {} {} {} {}",
-                p.x,
-                p.y,
-                fmt_dir(d.dir),
-                d.role.code(),
-                fmt_opt_item(d.filter),
-                target.x,
-                target.y
-            ));
-            for it in ItemType::ALL {
-                s.push_str(&format!(" {}", d.storage.get(it)));
-            }
-            s.push('\n');
-        } else if let Some(gen) = world.coal_generators.get(id) {
-            s.push_str(&format!(
-                "COAL_GEN {} {} {} {} {:.4} {} {:.4}\n",
-                p.x,
-                p.y,
-                fmt_dir(gen.dir),
-                gen.coal,
-                gen.burn_timer,
-                gen.wood,
-                gen.burn_max
-            ));
+    s
+}
+pub(super) fn entity(world: &World, p: Position, id: EntityId, s: &mut String) {
+    if let Some(m) = world.miners.get(id) {
+        s.push_str(&format!(
+            "MINER {} {} {} {} {} {:.4}\n",
+            p.x,
+            p.y,
+            fmt_dir(m.dir),
+            m.interval,
+            fmt_item(m.output),
+            m.timer
+        ));
+    } else if let Some(b) = world.belts.get(id) {
+        s.push_str(&format!(
+            "BELT {} {} {} {} {:.4}\n",
+            p.x,
+            p.y,
+            fmt_dir(b.dir),
+            fmt_opt_item(b.item),
+            b.progress
+        ));
+    } else if let Some(ug) = world.undergrounds.get(id) {
+        s.push_str(&format!(
+            "UNDERGROUND {} {} {} {} {} {:.4}\n",
+            p.x,
+            p.y,
+            fmt_dir(ug.dir),
+            if ug.is_exit { "exit" } else { "in" },
+            fmt_opt_item(ug.item),
+            ug.progress
+        ));
+    } else if let Some(ins) = world.inserters.get(id) {
+        s.push_str(&format!(
+            "INSERTER {} {} {} {} {:.4} {:.4} {}\n",
+            p.x,
+            p.y,
+            fmt_dir(ins.dir),
+            fmt_opt_item(ins.held),
+            ins.swing,
+            ins.speed,
+            fmt_opt_item(ins.filter)
+        ));
+    } else if let Some(sm) = world.smelters.get(id) {
+        s.push_str(&format!(
+            "SMELTER2 {} {} {} {} {} {} {:.4} {} {} {}\n",
+            p.x,
+            p.y,
+            fmt_dir(sm.dir),
+            sm.mode.code(),
+            fmt_opt_item(sm.active_ore),
+            sm.craft_time,
+            sm.timer,
+            sm.input_ore,
+            sm.output_plates,
+            sm.out_toggle
+        ));
+    } else if let Some(asm) = world.assemblers.get(id) {
+        s.push_str(&format!(
+            "ASSEMBLER {} {} {} {} {} {:.4} {} {} {} {} {}\n",
+            p.x,
+            p.y,
+            asm.tier,
+            fmt_dir(asm.dir),
+            asm.recipe.code(),
+            asm.timer,
+            asm.in_a,
+            asm.in_b,
+            asm.in_c,
+            asm.out_count,
+            asm.out_toggle
+        ));
+    } else if let Some(sp) = world.splitters.get(id) {
+        s.push_str(&format!(
+            "SPLITTER {} {} {} {} {} {}\n",
+            p.x,
+            p.y,
+            fmt_dir(sp.dir),
+            fmt_opt_item(sp.buffer),
+            sp.rr_index,
+            fmt_opt_item(sp.filter_left)
+        ));
+    } else if let Some(sl) = world.silos.get(id) {
+        s.push_str(&format!("SILO2 {} {}", p.x, p.y));
+        for it in ItemType::ALL {
+            s.push_str(&format!(" {}", sl.count_of(it)));
         }
+        s.push('\n');
+    } else if let Some(lab) = world.labs.get(id) {
+        s.push_str(&format!(
+            "LAB {} {} {} {} {:.4} {:.4}\n",
+            p.x,
+            p.y,
+            fmt_dir(lab.dir),
+            lab.modules,
+            lab.timer,
+            lab.research_time
+        ));
+    } else if world.power_poles.get(id).is_some() {
+        s.push_str(&format!("POWER_POLE {} {}\n", p.x, p.y));
+    } else if let Some(d) = world.depots.get(id) {
+        let target = d
+            .target_depot
+            .and_then(|t| world.positions.get(t))
+            .copied()
+            .unwrap_or(Position {
+                x: i32::MIN,
+                y: i32::MIN,
+            });
+        s.push_str(&format!(
+            "DEPOT {} {} {} {} {} {} {}",
+            p.x,
+            p.y,
+            fmt_dir(d.dir),
+            d.role.code(),
+            fmt_opt_item(d.filter),
+            target.x,
+            target.y
+        ));
+        for it in ItemType::ALL {
+            s.push_str(&format!(" {}", d.storage.get(it)));
+        }
+        s.push('\n');
+    } else if let Some(gen) = world.coal_generators.get(id) {
+        s.push_str(&format!(
+            "COAL_GEN {} {} {} {} {:.4} {} {:.4}\n",
+            p.x,
+            p.y,
+            fmt_dir(gen.dir),
+            gen.coal,
+            gen.burn_timer,
+            gen.wood,
+            gen.burn_max
+        ));
     }
+}
+pub(super) fn suffix(world: &World, s: &mut String) {
     for (&(x, y), &n) in &world.vein_stock {
         s.push_str(&format!("VEIN_STOCK {} {} {}\n", x, y, n));
     }
@@ -283,5 +293,4 @@ pub(super) fn encode(world: &World) -> String {
             s.push('\n');
         }
     }
-    s
 }

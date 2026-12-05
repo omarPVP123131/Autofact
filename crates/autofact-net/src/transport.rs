@@ -64,6 +64,7 @@ impl Peer {
                                 written += n;
                                 if written == output.len() {
                                     stats.sent.fetch_add(1, Ordering::Relaxed);
+                                    stats.pending.fetch_sub(1, Ordering::Relaxed);
                                     output.clear();
                                     written = 0;
                                 }
@@ -145,13 +146,18 @@ impl Peer {
         if self.finishing.load(Ordering::Relaxed) {
             return false;
         }
+        self.counters.pending.fetch_add(1, Ordering::Relaxed);
         match self.tx.try_send(p) {
             Ok(()) => true,
             Err(mpsc::TrySendError::Full(_)) => {
+                self.counters.pending.fetch_sub(1, Ordering::Relaxed);
                 self.counters.full.fetch_add(1, Ordering::Relaxed);
                 false
             }
-            Err(_) => false,
+            Err(_) => {
+                self.counters.pending.fetch_sub(1, Ordering::Relaxed);
+                false
+            }
         }
     }
     /// Graceful final frame; caller must retain Peer until alive=false or a deadline.
@@ -276,5 +282,31 @@ mod eof_tests {
                 thread::sleep(Duration::from_millis(1));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod pressure_tests {
+    use super::*;
+    use std::net::TcpListener;
+    #[test]
+    fn unread_socket_keeps_pending_queue_bounded_and_send_nonblocking() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let peer = Peer::connect(listener.local_addr().unwrap());
+        let (_unread, _) = listener.accept().unwrap();
+        let packet = Packet::Error("x".repeat(320));
+        let start = Instant::now();
+        let mut saw_full = false;
+        for _ in 0..10000 {
+            if !peer.send(packet.clone()) {
+                saw_full = true;
+                break;
+            }
+            assert!(peer.traffic().pending <= 9);
+        }
+        assert!(saw_full);
+        assert!(start.elapsed() < Duration::from_secs(2));
+        assert!(peer.traffic().pending <= 9);
+        assert!(peer.traffic().full > 0);
     }
 }

@@ -5,6 +5,8 @@ mod fields;
 mod fixups;
 mod migration;
 mod reader;
+mod replica;
+pub use replica::{ReplicaEdits, ReplicaEncoder, ReplicaLayout};
 mod records;
 mod writer;
 use fields::*;

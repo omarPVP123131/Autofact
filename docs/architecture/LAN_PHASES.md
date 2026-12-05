@@ -80,3 +80,10 @@ serializan con las acciones del anfitrión. Sin propiedad por jugador, persisten
 CAS ni exactly-once entre reconexiones. Láser/losas/rutas/copiar-pegar siguen fuera
 del subconjunto invitado. Ningún comando puede suministrar tecnologías desbloqueadas,
 cantidades arbitrarias de materiales ni World desde el cliente.
+
+## Continuación: escalabilidad
+
+La caché canónica de entidades, la aplicación parcial transaccional y la presión
+de salida se describen en [LAN_SCALABILITY.md](LAN_SCALABILITY.md). Incluye el
+piloto reproducible de cuadros instrumentados y tráfico TCP real, con límites
+explícitos sobre Mesa, QA, fallback completo y costes O(mundo) restantes.
