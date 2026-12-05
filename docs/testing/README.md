@@ -35,8 +35,13 @@ Los resultados se generan fuera de las fuentes, en rutas ignoradas `pruebas-*`.
 En Windows PowerShell 5.1, tras compilar MSVC:
 
 ```powershell
+./scripts/tests/test_windows_key_input.ps1
 ./scripts/tests/test_windows_native.ps1 -Executable target/release/autofact.exe
 ```
+
+El helper tiene 9 escenarios deterministas de mensajes/ExitCode. El piloto
+acepta la destrucción de HWND entre KEYDOWN y KEYUP solo en acciones marcadas
+para salir y con ExitCode 0; no relaja los cierres inesperados.
 
 Usa datos temporales aislados, conserva el cacheo del handle del proceso y exige
 ExitCode 0. Comprueba el ciclo de vida CPU/Win32, no el rendimiento de OpenGL físico.

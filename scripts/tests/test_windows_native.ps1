@@ -52,25 +52,18 @@ function Start-Game($directory) {
   }
   throw "Window creation timeout"
 }
-function Key($game, [int]$vk, [int]$scan) {
-  $down = [long](1 -bor ($scan -shl 16))
-  Assert-True ([AutofactWinProbe]::PostMessage($game.Handle,0x100,[IntPtr]$vk,[IntPtr]$down)) "WM_KEYDOWN failed"
-  Start-Sleep -Milliseconds 500
-  $up = $down -bor [long]3221225472
-  Assert-True ([AutofactWinProbe]::PostMessage($game.Handle,0x101,[IntPtr]$vk,[IntPtr]$up)) "WM_KEYUP failed"
-  Start-Sleep -Milliseconds 800
-}
+. "$PSScriptRoot/windows_key_input.ps1"
 function Request-Close($game) { Assert-True ([AutofactWinProbe]::PostMessage($game.Handle,0x10,[IntPtr]::Zero,[IntPtr]::Zero)) "WM_CLOSE failed"; Start-Sleep -Milliseconds 800 }
 function Alive($game) { $game.Process.Refresh(); Assert-True (-not $game.Process.HasExited) "Session unexpectedly exited"; Assert-True ([AutofactWinProbe]::IsWindow($game.Handle)) "HWND was destroyed before confirmation" }
 function Exited($game) { Assert-True ($game.Process.WaitForExit(10000)) "Exit timeout"; Assert-True ($game.Process.ExitCode -eq 0) "Nonzero native exit" }
-function Discard($game) { Key $game 9 15; Key $game 9 15; Key $game 13 28 }
+function Discard($game) { Key $game 9 15; Key $game 9 15; Key $game 13 28 -MayExit }
 try {
   $g=Start-Game $a.FullName
   Key $g 0x4E 0x31 # New: does not write until explicitly saved.
   Key $g 0x20 0x39
   Assert-True (-not (Test-Path $save)) "New game overwrote the slot"
   Request-Close $g; Alive $g; Key $g 0x1B 1; Alive $g
-  Request-Close $g; Key $g 0x74 0x3F; Exited $g
+  Request-Close $g; Key $g 0x74 0x3F -MayExit; Exited $g
   Assert-True (Test-Path $save -PathType Leaf) "Save-and-exit did not write"
   Assert-True (([IO.File]::ReadAllText($save)).StartsWith("# AUTOFACT_NATIVE_INTEGRITY 1")) "Missing integrity metadata"
   $cases.Add(@{case="new_cancel_repeat_save_exit_unicode_path";passed=$true})

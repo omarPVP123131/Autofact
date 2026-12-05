@@ -87,6 +87,8 @@ jobs:
       - run: cargo build --release -p autofact-game --locked
       - name: Actual Win32 HWND and close-event probe
         run: cargo run -p autofact-render --example windows_window_probe --locked
+      - name: Deterministic Windows input pilot regressions
+        run: ./scripts/tests/test_windows_key_input.ps1
       - name: Actual Windows CPU lifecycle and isolated persistence
         run: ./scripts/tests/test_windows_native.ps1 -Executable target/release/autofact.exe
       - name: Generate current replay on native MSVC Windows

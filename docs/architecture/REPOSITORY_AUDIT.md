@@ -57,3 +57,17 @@ El primer CI de la importación anterior aprobó Linux pero falló en el piloto
 Windows de ciclo de vida; la comparación multiplataforma quedó omitida. No se
 presenta ese intento como aprobado. El piloto ahora preserva diagnóstico/transcript
 ante fallos. El resultado del nuevo commit debe verificarse por separado en Actions.
+
+### Carrera del piloto Windows identificada en CI
+
+El intento de reorganización `1f1d04e` volvió a aprobar los gates de estructura,
+formato y tests en ambos hosts, pero el piloto Windows rechazó `WM_KEYUP` tras
+ordenar F5/guardar y salir: HWND ya podía haberse destruido al procesar KEYDOWN.
+El transcript y `failure.json` permitieron distinguirlo de un fallo de guardado.
+
+La corrección separa el helper de entrada y marca explícitamente las únicas teclas
+que pueden cerrar el proceso. Si desaparece HWND se exige salida real y ExitCode 0;
+se siguen rechazando error de KEYDOWN, fallo de KEYUP con proceso vivo, cierre
+inesperado y salida no cero. Se agregan 9 escenarios mock, aprobados localmente en
+PowerShell 7/Linux (no equivalen a Windows/5.1); CI los ejecuta de nuevo en 5.1 antes
+del piloto Win32. No se modificó código Rust ni la corrección del handle cacheado.
