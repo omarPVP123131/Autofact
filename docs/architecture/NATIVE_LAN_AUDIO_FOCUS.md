@@ -1,0 +1,101 @@
+# Frontera nativa: foco, audio y autoridad LAN
+
+## Responsabilidades
+
+| Módulo | Responsabilidad |
+|---|---|
+| `autofact-net/protocol.rs` | Payloads binarios versionados, tamaño máximo, validación estricta y roundtrip |
+| `autofact-net/transport.rs` | TCP en worker, framing parcial, backpressure y desconexión |
+| `autofact-net/discovery.rs` | Consulta broadcast y respuestas UDP; IP tomada del datagrama |
+| `autofact-render/native_lan/` | Ciclo anfitrión/invitado, validación de autoridad y réplica |
+| `desktop/lan.rs` | Menú, conexión IPv4 manual y política de acciones del invitado |
+| `session/update/lan_client.rs` | Cámara/herramientas observacionales; solicitudes, nunca ticks o disco |
+| `native_focus.rs` | Gate común anterior a UI/Session para CPU y OpenGL |
+| `native_audio.rs` | Síntesis, colas acotadas y dispositivo CPAL fuera del hilo de juego |
+| `session/scene3d/remote_engineer.rs` | Segundo ingeniero, sin efectos en el mundo |
+
+El core sigue determinista, sin dependencias. No se modifican las reglas económicas,
+el escritor/lector v11 ni el orden del pipeline normal. Wasm no depende del runtime
+nativo, CPAL ni de la red. No hay un segundo árbol de simulación para el invitado.
+
+## Autoridad y aislamiento
+
+El anfitrión mantiene un único `World`. Los comandos recibidos usan sus métodos
+canónicos `build_structure` / `demolish_at`, su modo y sus materiales actuales.
+El invitado envía ejes normalizados y comandos, **nunca** posiciones autoritativas,
+costos, inventarios ni un World. Paquetes del rol incorrecto cierran la conexión.
+Secuencias monótonas evitan reaplicar solicitudes antiguas.
+
+La cinemática del invitado se ejecuta en el anfitrión con las mismas colisiones,
+cintas, losas y exploración que la local. Se intercambia temporalmente el World
+autorizado con el estado cinemático auxiliar, sin copiar ni hacer ticks extra.
+Un movimiento nulo corta su velocidad activa; sin movimiento reciente durante
+350 ms se deja de aplicar dirección. No se prometen predicción ni rollback.
+
+El invitado conserva su Session original en memoria y recibe una réplica temporal.
+El lector transaccional existente instala snapshots válidos; una carga inválida no
+publica un mundo parcial. Al desconectar se restaura la Session original; el frame
+de desconexión no procesa entrada sobre ella. No se llama a SaveStorage desde el
+update del invitado, y sus acciones UI mutantes se deniegan explícitamente.
+
+## Presupuestos de red v1
+
+- TCP con prefijo `u32` LE y payload de hasta 1 MiB; Hello exige versión 1.
+- Canales de ocho paquetes por sentido, máximo dieciséis paquetes de aplicación
+  por frame y lecturas/escrituras no bloqueantes en un worker cancelable.
+- Buffer de recepción limitado a dos tramas máximas más prefijos; permite que
+  una lectura traiga el final de una trama y el principio de la siguiente.
+- Conexión con timeout de dos segundos, handshake de cuatro y silencio de seis.
+- Snapshot completo aproximadamente cada 100 ms; movimiento cada 40 ms como máximo.
+- UDP: hasta dieciséis datagramas por poll y dieciséis anuncios visibles, consultas
+  repetidas durante cinco segundos. El protocolo no confía en direcciones de texto
+  suministradas por anuncios y solo acepta IPv4 locales/privadas/link-local.
+- No autenticación, cifrado, envío de rutas de archivos, ejecución remota, cuentas,
+  DNS, Internet, relay ni apertura automática del firewall.
+
+Los límites evitan colas y asignaciones de trama ilimitadas. No equivalen a una
+auditoría de seguridad ni convierten una red hostil en confiable. La serialización
+completa ocurre en el hilo de juego: tiene costo proporcional al tamaño de fábrica,
+por eso no se promete 60 FPS en cualquier mapa por mantener el target/VSync de 60.
+
+## Foco antes de enrutamiento
+
+Ambos hosts consultan `Window::is_active`. Al perder foco se limpian las teclas del
+frame, texto, scroll, gestos de UI/construcción, latches y velocidades activas.
+OpenGL descarta además el origen físico de middle/Alt-drag. `P` y `Home` no pueden
+saltar por fuera del gate. El resize sigue sincronizando dimensiones antes del
+hit-test y preserva su contrato anterior.
+
+Para rearmar se exige un frame enfocado con todas las teclas y botones liberados;
+ese frame todavía se consume. La pausa explícita no se cambia. Los pilotos que
+hacen `windowfocus` esperan ese estado observable antes de una **nueva** pulsación;
+no se relajaron los asserts de UI ni se inyectan comandos internos para probarlo.
+
+## Audio
+
+CPAL solo pertenece al feature nativo `window`. El hilo de dispositivo abre su
+salida predeterminada y mantiene el stream; el hilo de juego nunca espera al driver.
+Se soportan muestras f32/i16/u16, ocho voces sintetizadas, cola de dieciséis eventos,
+envolvente corta y límite de amplitud. Se usan los IDs SFX existentes, sin cambiar
+la ABI web. La entrega coalesce el último evento por frame, igual que el contador
+existente; no se afirma un bus de audio sin pérdidas.
+
+Mute/foco se comunican por atómico. Los eventos silenciados actualizan el contador
+pero no se acumulan para después. La preferencia global se conserva sin cambiar el
+formato de fábrica. La falta de dispositivo/configuración no aborta el juego.
+
+## Pruebas y límites
+
+`cargo test --workspace --locked` incluye truncación exhaustiva de payloads de
+muestra, floats no finitos, límites, framing fragmentado, TCP real, autoridad de
+costos, rechazo de snapshot, aislamiento del invitado, segundo ingeniero render-only,
+preferencias, síntesis acotada y un contrato de cooperación con **dos procesos**.
+Los pilotos nuevos de foco/LAN usan X11 y observación QA de solo lectura. La prueba
+LAN por menú recorre descubrimiento UDP, conexión TCP, construcción en ambos sentidos,
+movimiento separado, guardado protegido, reconexión manual y restauración local.
+
+Las tentativas fallidas se conservan en el archivo de auditoría y no cuentan como
+passes. El binario final probado se copia a una ruta de evidencia inmutable para no
+confundir el ejecutable que ya está corriendo con uno recompilado en el mismo path.
+No se certifican dos PC físicos, audio oído, macOS, Windows físico, GPU/DPI ni Wi-Fi.
+La variante r9 no se promociona por estos cambios.

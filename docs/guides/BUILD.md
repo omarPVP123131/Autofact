@@ -29,7 +29,7 @@ no ejecutar un EXE experimental sobre la única copia de una partida.
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y build-essential pkg-config libx11-dev libxcursor-dev \
+sudo apt-get install -y build-essential pkg-config libasound2-dev libx11-dev libxcursor-dev \
   libxrandr-dev libxinerama-dev libxi-dev libxkbcommon-dev libwayland-dev \
   libegl1-mesa-dev libgl1-mesa-dev
 ```
@@ -39,3 +39,9 @@ Ver [pruebas](../testing/README.md). No inyectar entrada en un escritorio person
 
 El instalador opcional `scripts/dev/setup_native_toolchain.sh` usa cachés
 regenerables fuera del árbol de fuentes; no introduce credenciales en Git.
+
+## Audio nativo y LAN
+
+Linux necesita ALSA (`libasound2-dev` al compilar; `libasound.so.2` en ejecución).
+Windows usa WASAPI a través de CPAL; no se añade un proceso de audio externo.
+La ausencia de dispositivo no impide jugar. Ver [cooperativo LAN](LAN_COOP.md).

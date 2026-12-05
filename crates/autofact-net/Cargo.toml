@@ -1,0 +1,8 @@
+[package]
+name = "autofact-net"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+authors.workspace = true
+description = "Protocolo LAN acotado y transporte nativo de Autofact, solo std"
+[dependencies]

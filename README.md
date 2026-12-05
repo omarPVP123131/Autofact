@@ -17,11 +17,21 @@ cargo run --release -p autofact-game --locked
 [Documentación](docs/README.md) · [Arquitectura](docs/architecture/ARCHITECTURE.md) ·
 [Contribuir](docs/CONTRIBUTING.md)
 
+## Cooperativo LAN y sonido nativo
+
+Desde **Sistema**: alojar la fábrica actual, buscar partidas o conectar por IP.
+Dos ingenieros comparten una fábrica autoritativa; solo el anfitrión guarda.
+El invitado puede moverse, construir estructuras y demoler; crafting, láser, losas,
+configuración y rutas por lotes quedan a cargo del anfitrión en este MVP.
+Sonido procedural nativo, silenciable; sin dispositivo, el juego sigue funcionando.
+[Uso, puertos y límites del MVP](docs/guides/LAN_COOP.md).
+
 ## Organización
 
 ```text
 crates/       código de producción, recursos de compilación y pruebas Rust
   autofact-core/      simulación y persistencia
+  autofact-net/       protocolo LAN, TCP y descubrimiento UDP (solo std)
   autofact-render/    sesión, interfaz, escena y backends
   autofact-assets/    sprites y generación de recursos
   autofact-game/      ejecutable nativo

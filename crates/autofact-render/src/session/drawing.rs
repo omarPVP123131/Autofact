@@ -141,6 +141,23 @@ impl Session {
             sim_time: self.sim_time,
         };
         draw::draw_player(buffer, sprites, pose, &self.cam, width, height);
+        if let Some([x, y, angle, walk_phase]) = self.remote_engineer {
+            draw::draw_player(
+                buffer,
+                sprites,
+                EngineerPose {
+                    x,
+                    y,
+                    angle,
+                    walk_phase,
+                    speed_norm: 0.7,
+                    sim_time: self.sim_time,
+                },
+                &self.cam,
+                width,
+                height,
+            );
+        }
         draw::draw_vfx(buffer, &self.vfx, &self.cam, width, height);
 
         let hover_info = self.compute_hover_label();

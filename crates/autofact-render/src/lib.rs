@@ -19,6 +19,12 @@ mod generator_status;
 #[cfg(feature = "gpu-window")]
 pub mod gpu_gl;
 mod hud;
+#[cfg(feature = "window")]
+mod native_audio;
+#[cfg(feature = "window")]
+mod native_focus;
+#[cfg(not(target_arch = "wasm32"))]
+mod native_lan;
 #[cfg(feature = "gpu-window")]
 mod render_profile;
 mod session;
@@ -191,6 +197,11 @@ pub trait SaveStorage {
 
 /// Sesión interactiva completa (estado de construcción + cámara + mundo simulado).
 pub struct Session {
+    pub(crate) remote_engineer: Option<[f32; 4]>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) lan_client: bool,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) lan_commands: Vec<autofact_net::Command>,
     pub world: World,
     pub cam: Camera,
     pub hud: HudConfig,
@@ -396,17 +407,20 @@ pub fn run_world_cpu(
     native_ui.set_save_path(&paths.save);
     native_ui.enable_native_lifecycle();
     native_ui.load_preferences(&paths.preferences);
+    native_ui.init_native_lan(&mut session);
     let mut ui_pixels = vec![0u32; WIDTH * HEIGHT];
     let mut storage = native_storage::FileSaveStorage::new(&paths.save);
     let mut last_instant = Instant::now();
     let mut prev_left_down = false;
+    let mut focus = native_focus::FocusGate::default();
+    let mut audio = native_audio::NativeAudio::start();
 
     loop {
         let (width, height) = window.get_size();
         buffer.resize(width * height, 0);
         ui_pixels.resize(width * height, 0);
         if window.take_close_request() {
-            native_ui.request_native_exit(&session);
+            native_ui.request_native_exit(&mut session);
         }
         if native_ui.native_exit_ready() {
             break;
@@ -511,29 +525,36 @@ pub fn run_world_cpu(
             Key::Key0,
         ];
         let (text, text_len) = text_input.take();
-        native_ui.input_at_viewport(
+        let mut ui_keys = desktop_ui::Keys {
+            inventory: window.is_key_pressed(Key::I, KeyRepeat::No),
+            orbit_drag: false,
+            map: window.is_key_pressed(Key::F4, KeyRepeat::No),
+            character: None,
+            text,
+            text_len,
+            backspace: window.is_key_pressed(Key::Backspace, KeyRepeat::No),
+            escape: window.is_key_pressed(Key::Escape, KeyRepeat::No),
+            tab: window.is_key_pressed(Key::Tab, KeyRepeat::No),
+            shift: window.is_key_down(Key::LeftShift) || window.is_key_down(Key::RightShift),
+            activate: window.is_key_pressed(Key::Enter, KeyRepeat::No),
+            digit: digit_keys
+                .iter()
+                .position(|&k| window.is_key_pressed(k, KeyRepeat::No)),
+        };
+        focus.apply(
+            window.is_active(),
+            window.get_keys().is_empty()
+                && !left_down
+                && !window.get_mouse_down(MouseButton::Right)
+                && !window.get_mouse_down(MouseButton::Middle),
+            &mut native_ui,
             &mut session,
             &mut input,
-            desktop_ui::Keys {
-                inventory: window.is_key_pressed(Key::I, KeyRepeat::No),
-                orbit_drag: false,
-                map: window.is_key_pressed(Key::F4, KeyRepeat::No),
-                character: None,
-                text,
-                text_len,
-                backspace: window.is_key_pressed(Key::Backspace, KeyRepeat::No),
-                escape: window.is_key_pressed(Key::Escape, KeyRepeat::No),
-                tab: window.is_key_pressed(Key::Tab, KeyRepeat::No),
-                shift: window.is_key_down(Key::LeftShift) || window.is_key_down(Key::RightShift),
-                activate: window.is_key_pressed(Key::Enter, KeyRepeat::No),
-                digit: digit_keys
-                    .iter()
-                    .position(|&k| window.is_key_pressed(k, KeyRepeat::No)),
-            },
-            width,
-            height,
+            &mut ui_keys,
         );
+        native_ui.input_at_viewport(&mut session, &mut input, ui_keys, width, height);
         native_ui.update_native(&mut session, raw_dt, width, height, &input, &mut storage);
+        audio.update(&session, window.is_active() && !native_ui.audio_muted);
         session.render(&mut buffer, width, height, sprites, palette);
         native_ui.draw(&session, &mut ui_pixels, width, height);
         native_ui.qa_snapshot(&session);

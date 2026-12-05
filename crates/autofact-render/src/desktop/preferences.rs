@@ -136,6 +136,12 @@ impl DesktopUi {
         self.high_quality = lines.next() == Some("high_quality 1");
         // Pending until a successful map load. Never show a pin from another factory.
         let remainder = lines.collect::<Vec<_>>().join("\n");
+        self.audio_muted = remainder.lines().any(|l| l == "AUDIO_MUTED 1");
+        let remainder = remainder
+            .lines()
+            .filter(|l| !l.starts_with("AUDIO_MUTED "))
+            .collect::<Vec<_>>()
+            .join("\n");
         let (remainder, scale) = remainder
             .split_once("UI_SCALE 1\n")
             .map_or((remainder.as_str(), None), |(a, b)| (a, Some(b)));
@@ -177,6 +183,7 @@ impl DesktopUi {
         }
         text.push_str(&encode_ui_options(self.large_hud_text, self.muted_issues));
         text.push_str(&encode_ui_scale(self.ui_scale));
+        text.push_str(&format!("AUDIO_MUTED {}\n", u8::from(self.audio_muted)));
         crate::native_storage::write_atomic_bytes(path, text.as_bytes())
     }
     pub(super) fn stage_navigation_reload(&mut self) {

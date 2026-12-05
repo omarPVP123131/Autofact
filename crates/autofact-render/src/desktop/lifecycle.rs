@@ -5,8 +5,13 @@ impl DesktopUi {
     pub fn enable_native_lifecycle(&mut self) {
         self.lifecycle = Some(NativeFlow::default());
     }
-    pub fn request_native_exit(&mut self, s: &Session) {
+    pub fn request_native_exit(&mut self, s: &mut Session) {
         if let Some(flow) = &mut self.lifecycle {
+            if s.lan_client {
+                flow.screen = Screen::Exited;
+                self.lan.leave(s);
+                return;
+            }
             flow.request_exit(s);
             self.focused = None;
         }
@@ -28,6 +33,14 @@ impl DesktopUi {
         input: &FrameInput,
         storage: &mut S,
     ) {
+        let was_guest = s.lan_client;
+        let mut lan = std::mem::take(&mut self.lan);
+        lan.before_frame(s, dt);
+        self.lan = lan;
+        if was_guest && !s.lan_client {
+            self.cancel_native_gestures(s);
+            return;
+        }
         self.receipt.remaining = (self.receipt.remaining - dt.max(0.)).max(0.);
         if std::mem::take(&mut self.lifecycle_block_frame) {
             return;
@@ -40,6 +53,9 @@ impl DesktopUi {
         } else {
             s.update(dt, w, h, input, storage);
         }
+        let mut lan = std::mem::take(&mut self.lan);
+        lan.after_frame(s, input);
+        self.lan = lan;
         self.sync_navigation_world();
     }
     pub(super) fn request_replace(&mut self, s: &mut Session, choice: Choice) {

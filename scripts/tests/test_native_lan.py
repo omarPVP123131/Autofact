@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Two real native processes, UDP discovery, shared building and local-save isolation.
+Uses X11 OS input and the read-only QA bridge; not two physical computers.
+"""
+from pathlib import Path
+import os, json, hashlib, subprocess as sp, tempfile, time, traceback
+from native_pilot import Pilot
+ROOT=Path(__file__).resolve().parents[2]
+OUT=Path(os.environ.get('AUTOFACT_TEST_OUTPUT',ROOT/'pruebas-nativas/lan')).resolve()
+OUT.mkdir(parents=True,exist_ok=True)
+assert not any(OUT.iterdir()),'Use a fresh output directory'
+BIN=Path(os.environ.get('AUTOFACT_TEST_EXECUTABLE',ROOT/'target/release/autofact')).resolve()
+CPU=os.environ.get('AUTOFACT_TEST_CPU')=='1'
+checks=[]
+class NamedPilot(Pilot):
+    def window(self):return self.win
+
+def check(name,value):
+    assert value,name
+    checks.append(name)
+    with (OUT/'checks.jsonl').open('a') as f:f.write(json.dumps(dict(check=name,passed=True))+'\n')
+def ids(env):
+    p=sp.run(['xdotool','search','--onlyvisible','--name','^Autofact'],env=env,capture_output=True,text=True)
+    return set(p.stdout.splitlines())
+def settle(p):
+    p.focus();p.refresh();p.refresh()
+def close(p,game):
+    if game.poll() is not None:return
+    settle(p)
+    if not any(h['action']=='Lifecycle(RequestExit)' for h in p.state()['hits']):p.click('System')
+    p.exit_click('Lifecycle(RequestExit)',game)
+    if game.poll() is None:
+        p.wait(lambda s:s['screen']=='ConfirmExit')
+        p.exit_click('Lifecycle(DiscardExit)',game)
+    check('clean_exit_zero',game.wait(20)==0)
+
+with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
+    tmp=Path(tmp);games=[];pilots=[];logs=[]
+    try:
+        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
+            env=dict(os.environ,AUTOFACT_DATA_DIR=str(tmp/name/'data'),AUTOFACT_QA_DIR=str(tmp/name/'qa'),LIBGL_ALWAYS_SOFTWARE='1')
+            f=tmp/(name+'.map');f.write_text(fixture)
+            sp.run([str(BIN),'--import-legacy',str(f)],env=env,check=True,capture_output=True)
+            before=ids(env);log=(OUT/(name+'.log')).open('w');logs.append(log)
+            game=sp.Popen([str(BIN),*(['--cpu']if CPU else [])],env=env,stdout=log,stderr=log);games.append(game)
+            p=NamedPilot(tmp/name/'qa',env);p.wait(lambda s:s['screen']=='Start',60)
+            added=ids(env)-before;assert len(added)==1,added;p.win=added.pop();pilots.append(p)
+            p.cmd('xdotool','windowmove',p.win,'0' if name=='host' else '1150','0')
+            settle(p);p.key('F9');p.wait(lambda s:s['screen']=='Playing');p.key('space');p.wait(lambda s:s['paused'])
+        host,guest=pilots;original=guest.state()['world_signature']
+        guest_save=tmp/'guest'/'data'/'autofact.map';save_bytes=guest_save.read_bytes()
+        settle(host);host.click('System');host.click('LanHost');host.wait(lambda s:s['lan_host']);host.key('Escape')
+        settle(guest);guest.click('System');guest.click('LanScan')
+        guest.wait(lambda s:any(h['action']=='LanJoin(0)' and h['enabled'] for h in s['hits']),20)
+        guest.shot(OUT/'discovery.png');guest.click('LanJoin(0)')
+        guest.wait(lambda s:s['lan_client'] and s['remote_engineer'] is not None,20)
+        host.wait(lambda s:s['remote_engineer'] is not None,20)
+        check('udp_discovery_and_tcp_join',True)
+        check('distinct_engineers',guest.state()['player']!=host.state()['player'])
+        guest.key('Escape');guest.key('space');check('guest_cannot_toggle_host_pause',guest.state()['paused'] and host.state()['paused'])
+        guest.key('1');probe=next(p for p in guest.state()['placement_probes'] if p['cell']==[10,4]);guest.move(*map(int,probe['screen']));guest.wait(lambda s:s['placement']=='OK')
+        before=host.state()['entities'];guest.point(*map(int,probe['screen']))
+        host.wait(lambda s:s['entities']==before+1);guest.wait(lambda s:s['entities']==before+1)
+        check('guest_construction_authoritative',host.state()['world_signature']==guest.state()['world_signature'])
+        settle(host);host.key('1');probe=next(p for p in host.state()['placement_probes'] if p['cell']==[8,6]);host.point(*map(int,probe['screen']))
+        guest.wait(lambda s:s['entities']==before+2);check('host_construction_replicated',host.state()['world_signature']==guest.state()['world_signature'])
+        settle(guest);p0=guest.state()['player'];h0=host.state()['player'];guest.key('d')
+        guest.wait(lambda s:s['player']!=p0);check('independent_movement',host.state()['player']==h0 and host.state()['remote_engineer'] is not None)
+        guest.key('F5');check('guest_cannot_overwrite_local_slot',guest_save.read_bytes()==save_bytes)
+        guest.shot(OUT/'guest-coop.png');host.shot(OUT/'host-coop.png')
+        guest.click('System');guest.click('LanLeave');guest.wait(lambda s:not s['lan_client'])
+        check('leave_restores_exact_local_factory',guest.state()['world_signature']==original and guest_save.read_bytes()==save_bytes)
+        host.wait(lambda s:s['remote_engineer'] is None,10)
+        guest.click('LanManual');guest.text('127.0.0.1');guest.key('Return')
+        guest.wait(lambda s:s['lan_client'] and s['remote_engineer'] is not None,15);check('manual_ip_fallback_reconnects',True)
+        guest.key('Escape');settle(host);host.click('System');host.click('LanLeave')
+        guest.wait(lambda s:not s['lan_client'],15)
+        check('host_disconnect_restores_guest_without_writing',guest.state()['world_signature']==original and guest_save.read_bytes()==save_bytes)
+        for p,g in zip(pilots,games):close(p,g)
+        result=dict(passed=True,checks=checks,binary_sha256=hashlib.sha256(BIN.read_bytes()).hexdigest(),backend='CPU'if CPU else 'OpenGL Mesa',limits=['two processes on one Linux sandbox, not two physical PCs','no physical audio listening or Windows firewall validation'])
+        (OUT/'resultados.json').write_text(json.dumps(result,ensure_ascii=False,indent=2));print(json.dumps(result,ensure_ascii=False))
+    except Exception:
+        (OUT/'FALLO.txt').write_text(traceback.format_exc())
+        for i,p in enumerate(pilots):
+            try:(OUT/f'state-failure-{i}.json').write_text(json.dumps(p.state(),ensure_ascii=False,indent=2));p.shot(OUT/f'failure-{i}.png')
+            except Exception:pass
+        raise
+    finally:
+        for g in games:
+            if g.poll() is None:g.terminate();g.wait(15)
+        for log in logs:log.close()

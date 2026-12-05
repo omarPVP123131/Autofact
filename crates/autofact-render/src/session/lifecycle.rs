@@ -15,6 +15,11 @@ impl Session {
 
         let prev_any_tripped = world.power.any_tripped();
         Session {
+            remote_engineer: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            lan_client: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            lan_commands: Vec::new(),
             world,
             cam,
             hud,

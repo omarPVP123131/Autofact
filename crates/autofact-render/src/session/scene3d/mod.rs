@@ -9,6 +9,7 @@ mod infrastructure;
 mod machines;
 mod overlays;
 mod particles;
+mod remote_engineer;
 mod terrain;
 
 #[derive(Default)]
@@ -41,6 +42,7 @@ impl Session {
         self.pack_scene_machines(&mats, night, &mut lights);
         self.pack_scene_infrastructure(&mats, &mut lights);
         self.pack_scene_engineer(night, &mut lights, out);
+        self.pack_remote_engineer();
         self.pack_scene_overlays(out);
         // Volcar conteos e instancias contiguas por `MeshId` (`0..MESH_COUNT` -> `out[SCENE3D_COUNTS_OFFSET..]`)
         let mut total_inst_floats = 0usize;

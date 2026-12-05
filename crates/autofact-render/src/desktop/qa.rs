@@ -343,6 +343,10 @@ impl DesktopUi {
             .join(",");
         let tail = text.rfind('}').unwrap();
         text.insert_str(tail, &format!(",\"placement_probes\":[{}]", probes));
+        let tail = text.rfind('}').unwrap();
+        text.insert_str(tail,&format!(",\"lan_active\":{},\"lan_host\":{},\"lan_client\":{},\"lan_status\":{},\"remote_engineer\":{},\"audio_muted\":{}",self.lan.active(),self.lan.hosting(),s.lan_client,qa_json(&self.lan.status),s.remote_engineer.map(|p|format!("{:?}",p)).unwrap_or("null".into()),self.audio_muted));
+        let tail = text.rfind('}').unwrap();
+        text.insert_str(tail, &format!(",\"focus_ready\":{}", self.focus_ready));
         let path = std::path::Path::new(&dir);
         if let Err(e) = std::fs::create_dir_all(path).and_then(|_| {
             crate::native_storage::write_atomic_bytes(&path.join("state.json"), text.as_bytes())

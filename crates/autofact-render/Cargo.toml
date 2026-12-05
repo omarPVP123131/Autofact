@@ -8,7 +8,7 @@ description = "Render y sesión de Autofact (framebuffer puro + backend minifb o
 
 [features]
 default = ["gpu-window", "window"]
-window = ["dep:minifb"]
+window = ["dep:minifb", "dep:cpal"]
 gpu-window = [
     "window",
     "dep:glow",
@@ -24,3 +24,7 @@ minifb = { version = "0.27", optional = true }
 glow = { version = "0.18", optional = true }
 glutin = { version = "0.32", optional = true }
 raw-window-handle = { version = "0.6", optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+autofact-net = { path = "../autofact-net" }
+cpal = { version = "0.15", optional = true }

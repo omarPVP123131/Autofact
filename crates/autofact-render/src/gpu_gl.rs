@@ -1039,12 +1039,15 @@ pub fn run_world_gpu(
     pipe.native_ui.set_save_path(&paths.save);
     pipe.native_ui.enable_native_lifecycle();
     pipe.native_ui.load_preferences(&paths.preferences);
+    pipe.native_ui.init_native_lan(&mut session);
     if std::env::args().any(|a| a == "--hq") {
         pipe.native_ui.high_quality = true;
     }
     let mut storage = FileSaveStorage::new(&paths.save);
     let mut last_instant = Instant::now();
     let mut prev_left_down = false;
+    let mut focus = crate::native_focus::FocusGate::default();
+    let mut audio = crate::native_audio::NativeAudio::start();
     let mut prev_mid_pos: Option<(f32, f32)> = None;
     let mut mid_press_origin: Option<(f32, f32)> = None;
     let mut mid_dragged = false;
@@ -1053,7 +1056,7 @@ pub fn run_world_gpu(
 
     loop {
         if window.take_close_request() {
-            pipe.native_ui.request_native_exit(&session);
+            pipe.native_ui.request_native_exit(&mut session);
         }
         if pipe.native_ui.native_exit_ready() {
             break;
@@ -1224,7 +1227,7 @@ pub fn run_world_gpu(
             Key::Key0,
         ];
         let (text, text_len) = text_input.take();
-        let ui_keys = crate::desktop_ui::Keys {
+        let mut ui_keys = crate::desktop_ui::Keys {
             inventory: window.is_key_pressed(Key::I, KeyRepeat::No),
             orbit_drag: mid_down,
             map: window.is_key_pressed(Key::F4, KeyRepeat::No),
@@ -1240,6 +1243,23 @@ pub fn run_world_gpu(
                 .iter()
                 .position(|&k| window.is_key_pressed(k, KeyRepeat::No)),
         };
+        let focused = focus.apply(
+            window.is_active(),
+            window.get_keys().is_empty()
+                && !window.get_mouse_down(MouseButton::Left)
+                && !window.get_mouse_down(MouseButton::Right)
+                && !mid_btn_only,
+            &mut pipe.native_ui,
+            &mut session,
+            &mut input,
+            &mut ui_keys,
+        );
+        if !focused {
+            prev_mid_pos = None;
+            mid_press_origin = None;
+            mid_dragged = true;
+            was_mid_btn = false;
+        }
         unsafe {
             pipe.profile.begin(&pipe.gl);
         }
@@ -1247,7 +1267,7 @@ pub fn run_world_gpu(
             .native_ui
             .input_at_viewport(&mut session, &mut input, ui_keys, vw, vh);
         // Route first: I/F4/Escape and resize may claim this very frame.
-        if !ui_owned {
+        if !ui_owned && focused {
             if window.is_key_pressed(Key::P, KeyRepeat::No) {
                 session.focus_escape_pod(vw, vh);
             }
@@ -1258,6 +1278,7 @@ pub fn run_world_gpu(
         pipe.native_ui
             .update_native(&mut session, raw_dt, vw, vh, &input, &mut storage);
 
+        audio.update(&session, window.is_active() && !pipe.native_ui.audio_muted);
         unsafe {
             pipe.profile.mark(&pipe.gl, rp::UPDATE);
         }

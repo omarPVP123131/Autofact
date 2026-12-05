@@ -28,6 +28,7 @@ mod accessibility;
 mod qa;
 use accessibility::*;
 mod input_boundary;
+mod lan;
 mod text_input;
 #[cfg(feature = "window")]
 pub(crate) use text_input::NativeTextInput;
@@ -112,6 +113,13 @@ impl Rect {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
+    AudioMute,
+    LanHost,
+    LanScan,
+    LanJoin(usize),
+    LanManual,
+    LanConnect,
+    LanLeave,
     Lifecycle(crate::native_flow::Choice),
     Close,
     Inventory,
@@ -199,6 +207,9 @@ pub struct Keys {
 }
 
 pub struct DesktopUi {
+    pub audio_muted: bool,
+    pub(crate) focus_ready: bool,
+    lan: crate::native_lan::NativeLan,
     pub inventory: bool,
     pub catalog: bool,
     pub system: bool,
@@ -240,6 +251,9 @@ pub struct DesktopUi {
 impl Default for DesktopUi {
     fn default() -> Self {
         Self {
+            audio_muted: false,
+            focus_ready: false,
+            lan: Default::default(),
             inventory: false,
             catalog: false,
             system: false,

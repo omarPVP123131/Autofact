@@ -4,6 +4,8 @@ use super::*;
 mod camera;
 mod commands;
 mod frame;
+#[cfg(not(target_arch = "wasm32"))]
+mod lan_client;
 mod laser;
 mod movement;
 mod pointer;
@@ -21,6 +23,11 @@ impl Session {
         input: &FrameInput,
         storage: &mut S,
     ) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.lan_client {
+            self.update_lan_client(raw_dt, view_w, view_h, input);
+            return;
+        }
         let dt = self.begin_frame(raw_dt);
         self.update_orbit(dt, view_w, view_h, input);
         let speed_norm = self.update_engineer(dt, input);

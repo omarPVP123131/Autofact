@@ -32,3 +32,11 @@ licencias raíz no la sustituyen. Para preparar una distribución binaria, gener
 y revisar un inventario de dependencias y sus avisos para el target distribuido
 (por ejemplo con `cargo metadata` y una herramienta de inventario de licencias).
 No se afirma aquí una auditoría legal completa de dependencias transitivas.
+
+## Audio nativo
+
+CPAL 0.15.3 está fijado por `Cargo.lock` bajo Apache-2.0; conserva sus titulares
+y licencias transitivas de plataforma (ALSA/WASAPI/CoreAudio). Los efectos se
+sintetizan en el juego: no se han incorporado grabaciones, música ni bancos de
+sonidos ajenos. El inventario de redistribución debe incluir también esta nueva
+rama de dependencias; no se certifica aquí una auditoría legal completa.

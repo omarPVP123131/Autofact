@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Window and software OpenGL dependencies
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxkbcommon-dev libwayland-dev libegl1-mesa-dev libgl1-mesa-dev xvfb xdotool x11-xserver-utils python3-pil
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxkbcommon-dev libwayland-dev libegl1-mesa-dev libgl1-mesa-dev xvfb xdotool x11-xserver-utils python3-pil
       - run: python3 scripts/ci/check_layout.py
       - run: python3 scripts/ci/check_repository.py
       - run: python3 scripts/ci/test_repository_tools.py
@@ -44,6 +44,12 @@ jobs:
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_desktop.py
       - name: Current construction and belt OS-input regression
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_route_order.py
+      - name: Native focus recovery and mute preference
+        run: |
+          xvfb-run -a --server-args="-screen 0 1920x1440x24" env AUTOFACT_TEST_CPU=1 AUTOFACT_TEST_OUTPUT=pruebas-nativas/focus-cpu LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_focus.py
+          xvfb-run -a --server-args="-screen 0 1920x1440x24" env AUTOFACT_TEST_OUTPUT=pruebas-nativas/focus-gl LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_focus.py
+      - name: Two native LAN processes with discovery and local-save isolation
+        run: xvfb-run -a --server-args="-screen 0 2400x1100x24" env AUTOFACT_TEST_CPU=1 LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_lan.py
       - name: Native modal, camera and resize input ownership
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_input_boundary.py
       - name: Production and thermal-source diagnosis with real OS input

@@ -33,10 +33,11 @@ impl DesktopUi {
         &mut self,
         s: &mut Session,
         input: &mut FrameInput,
-        keys: Keys,
+        mut keys: Keys,
         w: usize,
         h: usize,
     ) -> bool {
+        self.lan_filter_input(s, input, &mut keys);
         let resized = self.physical_viewport != (w.max(1) as i32, h.max(1) as i32);
         if resized {
             self.prepare_ui_viewport(w, h);
@@ -101,5 +102,22 @@ impl DesktopUi {
             cancel_world_pointer(s);
         }
         owns || blocked || captured
+    }
+}
+
+impl DesktopUi {
+    /// Called on every unfocused/rearming frame; simulation pause is untouched.
+    pub(crate) fn cancel_native_gestures(&mut self, s: &mut Session) {
+        cancel_world_pointer(s);
+        s.player_vx = 0.;
+        s.player_vy = 0.;
+        s.laser_active_cell = None;
+        s.laser_progress_norm = 0.;
+        s.hover_cell = None;
+        s.hover_world = None;
+        self.construction.route = None;
+        self.hits.clear();
+        self.focused = None;
+        self.suppress_pointer = true;
     }
 }

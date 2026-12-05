@@ -10,6 +10,10 @@ autofact-game ──► autofact-render ──► autofact-core
 autofact-web ───► sesión/core/assets (sin backend nativo)
 ```
 
+El backend nativo también depende de `autofact-net` (solo `std`); el core
+continúa sin dependencias. CPAL vive detrás de `window` y fuera de Wasm.
+Ver [foco, audio y LAN](NATIVE_LAN_AUDIO_FOCUS.md).
+
 `autofact-core` no depende del render ni de la UI. No introducir dependencias
 inversas. Los frontends comparten `Session`; no duplican reglas de producción.
 Los módulos internos no añaden una segunda simulación ni cambian la API pública.

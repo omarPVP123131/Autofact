@@ -250,6 +250,10 @@ impl DesktopUi {
         input: &mut FrameInput,
         keys: Keys,
     ) -> bool {
+        if s.lan_client {
+            self.construction.route = None;
+            return false;
+        }
         if let Some(mut g) = self.construction.route.take() {
             g.vertical_first = self.construction.vertical_first ^ keys.shift;
             let over_ui = self

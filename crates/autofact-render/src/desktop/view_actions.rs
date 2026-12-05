@@ -3,7 +3,33 @@ use super::*;
 
 impl DesktopUi {
     pub fn dispatch(&mut self, s: &mut Session, a: Action) {
+        if self.lan_action(s, a) {
+            return;
+        }
+        if self.lan.active() && matches!(a, Action::New | Action::Demo | Action::Load) {
+            s.set_status("Desconecta LAN antes de reemplazar la fábrica");
+            return;
+        }
+        if s.lan_client && !Self::lan_guest_action_allowed(a) {
+            s.set_status("LAN MVP: esta acción la gestiona el anfitrión");
+            return;
+        }
+        if s.lan_client && a == Action::Rotate {
+            s.build_dir = s.build_dir.cw();
+            return;
+        }
+        if s.lan_client && a == Action::Lifecycle(Choice::RequestExit) {
+            self.request_native_exit(s);
+            return;
+        }
         match a {
+            Action::LanHost
+            | Action::LanScan
+            | Action::LanJoin(_)
+            | Action::LanManual
+            | Action::LanConnect
+            | Action::LanLeave => unreachable!(),
+            Action::AudioMute => self.audio_muted = !self.audio_muted,
             Action::Lifecycle(choice) => self.lifecycle_action(s, choice),
             Action::Close => self.close(s),
             Action::Inventory => {

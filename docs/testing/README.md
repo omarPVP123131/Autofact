@@ -73,3 +73,28 @@ recorre 480 frames sintéticos con memoria de guardado aislada. Ambos se ejercit
 en CI, pero la comparación antes/después requiere conservar una ejecución previa:
 no se declara equivalencia por generar dos veces la salida del mismo código.
 Ver [contratos y alcance](../architecture/FRAME_AND_SAVE_REFACTOR.md).
+
+## Foco, audio y cooperativo LAN
+
+El gate de foco exige soltar todas las teclas/botones antes de una pulsación nueva.
+`native_pilot.py` espera ese estado después de `windowfocus`; no despacha acciones
+por QA ni convierte pruebas de SO en pruebas sintéticas.
+
+```sh
+xvfb-run -a --server-args="-screen 0 1920x1440x24" \
+  env AUTOFACT_TEST_CPU=1 LIBGL_ALWAYS_SOFTWARE=1 \
+  /usr/bin/python3 scripts/tests/test_native_focus.py
+xvfb-run -a --server-args="-screen 0 2400x1100x24" \
+  env AUTOFACT_TEST_CPU=1 LIBGL_ALWAYS_SOFTWARE=1 \
+  /usr/bin/python3 scripts/tests/test_native_lan.py
+cargo test -p autofact-net --locked
+cargo test -p autofact-render native_lan --locked
+```
+
+Omitir `AUTOFACT_TEST_CPU=1` prueba el backend OpenGL. Cada intento requiere un
+`AUTOFACT_TEST_OUTPUT` vacío; conservar los fallos separados. Congelar el binario y
+pasar `AUTOFACT_TEST_EXECUTABLE` permite conservar su hash sin recompilar debajo de
+un proceso en ejecución. LAN usa puertos 45834/UDP y 45835/TCP: no ejecutar dos
+pilotos LAN simultáneos. Son dos procesos de una misma máquina, no dos PC físicos.
+La síntesis PCM y el descarte de eventos silenciados se prueban en Rust; un equipo
+sin salida de sonido solo verifica la degradación a silencio, no audio escuchado.

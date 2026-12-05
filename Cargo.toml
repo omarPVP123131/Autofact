@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/autofact-core",
+    "crates/autofact-net",
     "crates/autofact-render",
     "crates/autofact-assets",
     "crates/autofact-game",

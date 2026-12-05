@@ -3,6 +3,8 @@
 ## Vigente
 
 - [Compilar y ejecutar](guides/BUILD.md)
+- [Cooperativo LAN: uso y alcance del MVP](guides/LAN_COOP.md)
+- [Foco, audio y autoridad LAN](architecture/NATIVE_LAN_AUDIO_FOCUS.md)
 - [Arquitectura y límites de responsabilidad](architecture/ARCHITECTURE.md)
 - [Segunda extracción: frame, overlays y guardados](architecture/FRAME_AND_SAVE_REFACTOR.md)
 - [Auditoría de estructura y deuda restante](architecture/REPOSITORY_AUDIT.md)

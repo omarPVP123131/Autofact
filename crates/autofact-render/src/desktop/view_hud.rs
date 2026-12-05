@@ -204,10 +204,19 @@ impl DesktopUi {
                 ("Restaurar demo", Action::Demo),
                 ("Costos / Sandbox [M]", Action::Mode),
                 ("Gráficos de escritorio", Action::Settings),
+                (
+                    if self.audio_muted {
+                        "Activar sonido"
+                    } else {
+                        "Silenciar sonido"
+                    },
+                    Action::AudioMute,
+                ),
             ] {
                 self.button(c, Rect::new(12, y, 210, 35), name, a, false, true);
                 y += 40;
             }
+            self.draw_lan_menu(c, y + 40);
             if self.lifecycle.is_some() {
                 self.button(
                     c,
