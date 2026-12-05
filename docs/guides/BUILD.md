@@ -34,7 +34,7 @@ sudo apt-get install -y build-essential pkg-config libasound2-dev libx11-dev lib
   libegl1-mesa-dev libgl1-mesa-dev
 ```
 
-Para los pilotos con entrada del SO: `xvfb xdotool x11-xserver-utils python3-pil`.
+Para los pilotos con entrada del SO: `xvfb xdotool x11-utils x11-xserver-utils python3-pil`.
 Ver [pruebas](../testing/README.md). No inyectar entrada en un escritorio personal.
 
 El instalador opcional `scripts/dev/setup_native_toolchain.sh` usa cachés

@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Window and software OpenGL dependencies
-        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxkbcommon-dev libwayland-dev libegl1-mesa-dev libgl1-mesa-dev xvfb xdotool x11-xserver-utils python3-pil
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxkbcommon-dev libwayland-dev libegl1-mesa-dev libgl1-mesa-dev xvfb xdotool x11-utils x11-xserver-utils python3-pil
       - run: python3 scripts/ci/check_layout.py
       - run: python3 scripts/ci/check_repository.py
       - run: python3 scripts/ci/test_repository_tools.py

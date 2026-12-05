@@ -79,7 +79,8 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         for p,g in zip(pilots,games):close(p,g)
         result=dict(passed=True,checks=checks,binary_sha256=hashlib.sha256(BIN.read_bytes()).hexdigest(),backend='CPU'if CPU else 'OpenGL Mesa',limits=['two processes on one Linux sandbox, not two physical PCs','no physical audio listening or Windows firewall validation'])
         (OUT/'resultados.json').write_text(json.dumps(result,ensure_ascii=False,indent=2));print(json.dumps(result,ensure_ascii=False))
-    except Exception:
+    except Exception as error:
+        print("::error::Native LAN pilot: "+repr(error).replace("%","%25").replace("\n","%0A").replace("\r","%0D"),flush=True)
         (OUT/'FALLO.txt').write_text(traceback.format_exc())
         for i,p in enumerate(pilots):
             try:(OUT/f'state-failure-{i}.json').write_text(json.dumps(p.state(),ensure_ascii=False,indent=2));p.shot(OUT/f'failure-{i}.png')

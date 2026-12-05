@@ -60,7 +60,8 @@ with tempfile.TemporaryDirectory(prefix='autofact-focus-') as tmp:
         check('mute_preference_written',any('AUDIO_MUTED 1' in f.read_text() for f in (tmp/'data').rglob('*') if f.is_file() and f.suffix in ('.cfg','.txt')))
         result=dict(passed=True,checks=checks,binary_sha256=hashlib.sha256(BIN.read_bytes()).hexdigest(),backend='CPU'if CPU else 'OpenGL Mesa',limits=['X11 automated focus/unmap only; not physical Windows/macOS Alt+Tab or audio listening'])
         (OUT/'resultados.json').write_text(json.dumps(result,ensure_ascii=False,indent=2));print(json.dumps(result,ensure_ascii=False))
-    except Exception:
+    except Exception as error:
+        print("::error::Native focus pilot: "+repr(error).replace("%","%25").replace("\n","%0A").replace("\r","%0D"),flush=True)
         (OUT/'FALLO.txt').write_text(traceback.format_exc());raise
     finally:
         for p in (game,other):
