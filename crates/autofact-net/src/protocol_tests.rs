@@ -207,7 +207,7 @@ fn fast_snapshot_size_and_pose_validation_match_wire() {
     assert_eq!(snapshot_size(MAX_FRAME - 47).unwrap(), MAX_FRAME);
     assert!(snapshot_size(MAX_FRAME - 46).is_err());
     assert!(snapshot_size(usize::MAX).is_err());
-    for x in [f32::NAN, f32::INFINITY, 100_000_001.] {
+    for x in [f32::NAN, f32::INFINITY, 100_001_000.] {
         let p = Packet::Snapshot {
             tick: 1,
             host: Pose {
