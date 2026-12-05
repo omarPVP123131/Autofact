@@ -32,6 +32,18 @@ class LayoutTests(unittest.TestCase):
         names = [n.decode() for n in raw.split(b"\0") if n and (ROOT / n.decode()).is_file()]
         self.assertEqual(validate(names), [])
 
+    def test_retired_monolithic_module_rejected(self):
+        self.assertIn("Retired monolithic module", self.problems("crates/autofact-render/src/session/update.rs"))
+
+    def test_update_budget_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            name = "crates/autofact-render/src/session/update/grown.rs"
+            path = root / name
+            path.parent.mkdir(parents=True)
+            path.write_text("// scope creep\n" * 301)
+            self.assertTrue(any("exceeds 300" in p for p in validate([name], root)))
+
     def test_ab_reference_replaces_only_minimap(self):
         path = ROOT / "scripts/packaging/build_hud_ab_windows.py"
         spec = importlib.util.spec_from_file_location("ab_builder", path)

@@ -32,7 +32,6 @@ use crate::recipes::{HandCraftJob, HandCraftState, HandRecipeId, RecipeId};
 use crate::systems;
 use crate::tech::{ResearchState, TechId};
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
 
 /// Meta oficial de producción sostenida para completar la Fase 1 (`placas/min`).
 pub const PHASE1_GOAL_PLATES_PER_MIN: f32 = 30.0;
@@ -437,58 +436,6 @@ impl Default for World {
     fn default() -> Self {
         Self::new()
     }
-}
-
-fn fmt_dir(d: Dir) -> &'static str {
-    match d {
-        Dir::North => "N",
-        Dir::East => "E",
-        Dir::South => "S",
-        Dir::West => "W",
-    }
-}
-
-fn parse_dir(s: &str, line_no: usize) -> Result<Dir, String> {
-    match s {
-        "N" => Ok(Dir::North),
-        "E" => Ok(Dir::East),
-        "S" => Ok(Dir::South),
-        "W" => Ok(Dir::West),
-        _ => Err(format!("línea {}: dirección inválida '{}'", line_no, s)),
-    }
-}
-
-fn fmt_item(it: ItemType) -> &'static str {
-    it.code()
-}
-
-fn fmt_opt_item(it: Option<ItemType>) -> &'static str {
-    match it {
-        None => "none",
-        Some(v) => fmt_item(v),
-    }
-}
-
-fn parse_item(s: &str, line_no: usize) -> Result<ItemType, String> {
-    ItemType::from_code(s).ok_or_else(|| format!("línea {}: item inválido '{}'", line_no, s))
-}
-
-fn parse_opt_item(s: &str, line_no: usize) -> Result<Option<ItemType>, String> {
-    if s == "none" {
-        Ok(None)
-    } else {
-        Ok(Some(parse_item(s, line_no)?))
-    }
-}
-
-fn parse_i32(s: &str, line_no: usize, field: &str) -> Result<i32, String> {
-    s.parse()
-        .map_err(|e| format!("línea {}: {} inválido ({})", line_no, field, e))
-}
-
-fn parse_f32(s: &str, line_no: usize, field: &str) -> Result<f32, String> {
-    s.parse()
-        .map_err(|e| format!("línea {}: {} inválido ({})", line_no, field, e))
 }
 
 #[cfg(test)]

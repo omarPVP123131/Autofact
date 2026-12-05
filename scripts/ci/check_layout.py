@@ -14,6 +14,21 @@ ENTRY_LIMITS = {
     "crates/autofact-render/src/desktop/mod.rs": 650,
     "crates/autofact-core/src/world/mod.rs": 650,
     "crates/autofact-render/src/session/scene3d/mod.rs": 120,
+    "crates/autofact-render/src/session/update/mod.rs": 90,
+    "crates/autofact-render/src/session/scene3d/overlays/mod.rs": 60,
+    "crates/autofact-core/src/world/persistence/mod.rs": 90,
+}
+
+
+SUBTREE_LIMITS = {
+    "crates/autofact-render/src/session/update/": 300,
+    "crates/autofact-render/src/session/scene3d/overlays/": 550,
+    "crates/autofact-core/src/world/persistence/": 350,
+}
+RETIRED_MODULES = {
+    "crates/autofact-render/src/session/update.rs",
+    "crates/autofact-render/src/session/scene3d/overlays.rs",
+    "crates/autofact-core/src/world/persistence.rs",
 }
 
 
@@ -21,6 +36,8 @@ def validate(names, root=ROOT):
     problems = []
     for name in names:
         rel = Path(name)
+        if name in RETIRED_MODULES:
+            problems.append(f"Retired monolithic module: {name}; use its responsibility subtree")
         if len(rel.parts) == 1 and name not in ROOT_FILES:
             problems.append(f"Unexpected root file: {name}; put documentation in docs/ or design/")
         if len(rel.parts) > 1 and rel.parts[0] not in ROOT_DIRS:
@@ -37,6 +54,8 @@ def validate(names, root=ROOT):
         if rel.suffix == ".rs":
             text = path.read_text(encoding="utf-8")
             limit = ENTRY_LIMITS.get(name)
+            if limit is None:
+                limit = next((budget for prefix, budget in SUBTREE_LIMITS.items() if name.startswith(prefix)), None)
             if limit is None and name.startswith(("crates/autofact-render/src/session/", "crates/autofact-render/src/desktop/")):
                 limit = 1800
             if limit is None and name.startswith("crates/autofact-core/src/world/"):

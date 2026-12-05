@@ -22,6 +22,10 @@ Los módulos internos no añaden una segunda simulación ni cambian la API públ
 Las regresiones están en `world/tests/`, separadas del código de producción.
 No se cambian el formato de guardado ni el orden de los ticks.
 
+`persistence/` separa escritor v11, lector transaccional, conversores de campos,
+familias de registros, referencias diferidas y defaults de versiones anteriores.
+Los registros se procesan en orden; solo se publica el World temporal al finalizar.
+
 ## Sesión: `autofact-render/src/session/`
 
 `lib.rs` mantiene los tipos y exports públicos. `session/` agrupa ciclo de vida,
@@ -29,6 +33,10 @@ navegación, acciones de máquinas, investigación, crafting, inspector, minimap
 física, construcción, estado solar, update y dibujo. Los métodos privados
 compartidos mantienen visibilidad interna al crate, no se convierten en API pública.
 Las pruebas generales están en `src/session_tests/`.
+
+`update/` es un pipeline pequeño con fases explícitas de frame, movimiento, comandos,
+hover/zoom/punteros, láser, cámara, almacenamiento y ticks. Sus contratos de orden
+están en `update/tests.rs`; no es una segunda simulación.
 
 ### Ensamblado 3D: `session/scene3d/`
 
@@ -39,6 +47,9 @@ overlays → empaquetado de instancias/luces → partículas.
 Cada fase tiene su archivo y método. `helpers.rs` contiene funciones geométricas
 puras; las luces mantienen su buffer fijo de 24 entradas y la prioridad original.
 No es una fragmentación con `include!` ni macros de expansión textual.
+
+`overlays/` separa cobertura eléctrica, diagnóstico de flujo, herramienta/construcción,
+modelo CAD, geometría de puertos y selección/telemetría, en el orden original.
 
 ## UI: `autofact-render/src/desktop/`
 
@@ -55,9 +66,9 @@ su inclusión de recursos. No mover reglas económicas a la UI.
 
 Esta separación elimina los agregadores monolíticos principales, no pretende que
 toda función histórica sea pequeña. Quedan la geometría procedural `mesh3d.rs`,
-backends gráficos y partes de shaders grandes. `Session::update`, overlays y parser
-de guardado requieren descomposición posterior si crecen, con comparación de estado
-antes/después. El gate de estructura impide volver a concentrar esas responsabilidades
+backends gráficos y partes de shaders grandes. El frame, overlays y parser de guardado ya tienen una segunda extracción
+por responsabilidad, con [contratos y comparación antes/después](FRAME_AND_SAVE_REFACTOR.md).
+No reagruparlos en un solo archivo cuando crezcan. El gate de estructura impide volver a concentrar esas responsabilidades
 en `lib.rs`, `world/mod.rs` o `desktop/mod.rs` y limita los módulos reorganizados.
 
 No mezclar documentos de producto (`design/`), fixtures de código (`tests/fixtures/`)

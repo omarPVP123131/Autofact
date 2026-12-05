@@ -56,3 +56,20 @@ con la referencia histórica web ni considera igualdad sinónimo de corrección 
 `cargo run -p autofact-render --example scene_snapshot -- /ruta/vacia` genera
 paquetes 3D, radar, guardado y píxeles Canvas en 60 casos deterministas para comparar
 antes/después. Son datos sintéticos; no abre una ventana ni mide GPU física.
+
+
+## Corpus de frame y persistencia
+
+```sh
+mkdir -p .cache/refactor-contracts
+cargo run -p autofact-core --example persistence_snapshot --locked -- .cache/refactor-contracts/persistence.txt
+cargo run -p autofact-render --example session_sequence --locked -- .cache/refactor-contracts/sequence
+```
+
+En PowerShell, crear el directorio con `New-Item -ItemType Directory -Force`.
+Usar destinos **nuevos**: las herramientas rechazan sobreescribir evidencia.
+El primer corpus ejecuta 317 casos y comprueba el rechazo atómico; el segundo
+recorre 480 frames sintéticos con memoria de guardado aislada. Ambos se ejercitan
+en CI, pero la comparación antes/después requiere conservar una ejecución previa:
+no se declara equivalencia por generar dos veces la salida del mismo código.
+Ver [contratos y alcance](../architecture/FRAME_AND_SAVE_REFACTOR.md).

@@ -4,6 +4,7 @@
 
 - [Compilar y ejecutar](guides/BUILD.md)
 - [Arquitectura y límites de responsabilidad](architecture/ARCHITECTURE.md)
+- [Segunda extracción: frame, overlays y guardados](architecture/FRAME_AND_SAVE_REFACTOR.md)
 - [Auditoría de estructura y deuda restante](architecture/REPOSITORY_AUDIT.md)
 - [Pruebas y pilotos](testing/README.md)
 - [Herramientas de desarrollo](development/TOOLS.md)
