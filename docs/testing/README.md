@@ -107,3 +107,11 @@ sin salida de sonido solo verifica la degradación a silencio, no audio escuchad
 
 - [Intervenciones de shader del mundo](WORLD_SHADER_INTERVENTIONS.md): materiales,
   luces puntuales y PCF en tests, sin modos de calidad destructivos en el juego.
+
+## Diagnóstico de fallos Rust en CI
+
+`python scripts/ci/run_rust_tests.py` ejecuta exactamente `cargo test --workspace
+--locked`, sin reintentos ni exclusiones. Conserva el estado no cero y, en GitHub
+Actions, añade una anotación con la cola acotada del fallo. Esto permite observar
+el detalle sin convertir un 101 en éxito ni depender únicamente de logs que exigen
+autenticación. `python scripts/ci/test_rust_test_runner.py` verifica estos contratos.
