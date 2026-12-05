@@ -115,3 +115,6 @@ sin salida de sonido solo verifica la degradación a silencio, no audio escuchad
 Actions, añade una anotación con la cola acotada del fallo. Esto permite observar
 el detalle sin convertir un 101 en éxito ni depender únicamente de logs que exigen
 autenticación. `python scripts/ci/test_rust_test_runner.py` verifica estos contratos.
+
+- [Contratos de descarte de luces](LIGHT_CULLING_CONTRACTS.md): prototipo geométrico
+  solo de tests, fallback conservador y límites antes de cualquier integración GPU.

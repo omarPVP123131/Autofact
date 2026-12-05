@@ -21,6 +21,8 @@ pub mod gpu_gl;
 mod hud;
 #[cfg(feature = "gpu-window")]
 mod hud_profile;
+#[cfg(test)]
+mod light_bounds_contract;
 #[cfg(feature = "window")]
 mod native_audio;
 #[cfg(feature = "window")]
