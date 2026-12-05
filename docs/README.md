@@ -2,6 +2,8 @@
 
 ## Vigente
 
+- [Señales de máquina sin más paneles](guides/MACHINE_SIGNALS.md)
+
 - [Navegar entre máquinas desde el inspector](guides/INSPECTOR_NAVIGATION.md)
 
 - [Construcción: ayuda mínima contextual](guides/PLACEMENT_FEEDBACK.md)

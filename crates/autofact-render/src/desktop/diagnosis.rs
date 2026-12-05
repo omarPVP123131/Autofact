@@ -148,7 +148,7 @@ impl DesktopUi {
                 y as f32 * crate::CELL as f32,
             )
         });
-        let color = if d.issue.is_some() { AMBER } else { GREEN };
+        let color = machine_badge_color(&s.world, id, s.paused);
         for i in 0..4 {
             let (a, b) = (corners[i], corners[(i + 1) % 4]);
             if [a.0, a.1, b.0, b.1]

@@ -25,6 +25,7 @@ mod hud;
 mod hud_profile;
 #[cfg(test)]
 mod light_bounds_contract;
+mod machine_signal;
 #[cfg(feature = "window")]
 mod native_audio;
 #[cfg(feature = "window")]

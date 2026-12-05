@@ -19,6 +19,13 @@ Ver [foco, audio y LAN](NATIVE_LAN_AUDIO_FOCUS.md) y el
 inversas. Los frontends comparten `Session`; no duplican reglas de producción.
 Los módulos internos no añaden una segunda simulación ni cambian la API pública.
 
+## Señales de máquina de solo lectura
+
+`factory_motion` traduce `hud_feedback::condition` sin repetir requisitos de receta,
+capacidad, veta o proyecto. `machine_signal` unifica la señal de texto/color y
+`draw/signals`/`desktop/machine_signal` la presentan sin comandos ni transporte.
+[Alcance, colores y límites](../guides/MACHINE_SIGNALS.md).
+
 ## Navegación local del inspector
 
 `desktop/inspector_navigation` cambia exclusivamente la selección entre anclas

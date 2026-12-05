@@ -49,6 +49,8 @@ jobs:
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_desktop.py
       - name: Current construction and belt OS-input regression
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_route_order.py
+      - name: Consistent machine signals without extra panels
+        run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env AUTOFACT_TEST_CPU=1 LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_machine_signals.py
       - name: Same-kind inspector selection without implicit configuration
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env AUTOFACT_TEST_CPU=1 LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_inspector_navigation.py
       - name: Minimal placement feedback and exact blocking cell

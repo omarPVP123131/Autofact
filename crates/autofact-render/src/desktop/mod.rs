@@ -14,6 +14,7 @@ mod configuration_clipboard;
 use configuration_clipboard::{configuration_label, paste_rejection, selected_configuration};
 mod inspector_navigation;
 mod machine;
+mod machine_signal;
 use machine::*;
 mod composite;
 use composite::*;

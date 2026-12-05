@@ -167,7 +167,11 @@ impl DesktopUi {
         self.construction_feedback(s, c, 15, y, (w - 266).max(400));
         // Keep long diagnostics inside the status lane rather than under other panels.
         c.clip = Some(Rect::new(x, y - 24, bw, 20));
-        c.text(&s.status, x + 3, y - 9, 11, false, MUTED);
+        if let Some((text, color)) = self.machine_signal_caption(s) {
+            c.text(&text, x + 3, y - 9, 11, false, color);
+        } else {
+            c.text(&s.status, x + 3, y - 9, 11, false, MUTED);
+        }
         c.clip = None;
         self.button(
             c,

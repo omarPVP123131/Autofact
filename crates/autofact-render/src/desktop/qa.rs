@@ -437,6 +437,19 @@ impl DesktopUi {
             .unwrap_or("null".into());
         let tail = text.rfind('}').unwrap();
         text.insert_str(tail, &format!(",\"inspector_selection\":{selection}"));
+        let signal = self
+            .hovered_machine_signal(s)
+            .map(|((x, y), v)| {
+                format!(
+                    "{{\"anchor\":[{x},{y}],\"label\":{},\"color\":{},\"paused\":{}}}",
+                    qa_json(v.label),
+                    v.color,
+                    v.globally_paused
+                )
+            })
+            .unwrap_or("null".into());
+        let tail = text.rfind('}').unwrap();
+        text.insert_str(tail, &format!(",\"hovered_machine_signal\":{signal}"));
         let path = std::path::Path::new(&dir);
         if let Err(e) = std::fs::create_dir_all(path).and_then(|_| {
             crate::native_storage::write_atomic_bytes(&path.join("state.json"), text.as_bytes())

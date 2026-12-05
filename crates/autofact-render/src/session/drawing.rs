@@ -119,6 +119,8 @@ impl Session {
             height,
         );
 
+        draw::draw_machine_lamps(buffer, &self.world, &self.cam, self.paused, width, height);
+
         if let Some(ghost) = self.compute_ghost() {
             draw::draw_ghost(
                 buffer,

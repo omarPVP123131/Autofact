@@ -16,69 +16,28 @@ pub(crate) enum MachineState {
     Project,
 }
 pub(crate) fn machine_state(w: &World, id: EntityId) -> MachineState {
+    use crate::hud_feedback::{condition, IssueKind};
     use MachineState::*;
     if w.disabled_entities.contains(&id) {
         return Disabled;
     }
-    if let Some(g) = crate::generator_status::inspect(w, id) {
-        use crate::generator_status::GeneratorState;
-        return match g.state {
-            GeneratorState::Paused => Disabled,
-            GeneratorState::Tripped => Power,
-            GeneratorState::NoFuel => Input,
-            _ => Ready,
+    if let Some(c) = condition(w, id) {
+        return match c.issue {
+            Some(IssueKind::Power) => Power,
+            Some(IssueKind::Exhausted) => Resource,
+            Some(IssueKind::Output) => Output,
+            Some(IssueKind::Input | IssueKind::Science) => Input,
+            Some(IssueKind::Project) => Project,
+            None => Ready,
         };
     }
-    if !w.entity_can_operate(id) {
-        return Power;
+    if w.entity_can_operate(id) {
+        Ready
+    } else {
+        Power
     }
-    if let Some(m) = w.miners.get(id) {
-        let Some(p) = w.positions.get(id) else {
-            return Resource;
-        };
-        if w.vein_stock.get(&(p.x, p.y)) == Some(&0)
-            || (w.require_veins && w.resource_at(p.x, p.y).is_none())
-        {
-            return Resource;
-        }
-        if m.timer >= m.interval {
-            return Output;
-        }
-    }
-    if let Some(m) = w.smelters.get(id) {
-        if m.output_plates >= autofact_core::systems::SMELTER_MAX_OUTPUT {
-            return Output;
-        }
-        if m.input_ore == 0 {
-            return Input;
-        }
-    }
-    if let Some(m) = w.assemblers.get(id) {
-        let r = m.recipe.def();
-        if m.out_count.saturating_add(r.output.1 as u8)
-            > autofact_core::systems::ASSEMBLER_MAX_OUTPUT
-        {
-            return Output;
-        }
-        let counts = [m.in_a, m.in_b, m.in_c];
-        if r.inputs
-            .iter()
-            .enumerate()
-            .any(|(i, (_, n))| counts.get(i).copied().unwrap_or(0) < *n as u8)
-        {
-            return Input;
-        }
-    }
-    if let Some(m) = w.labs.get(id) {
-        if !m.project.is_some_and(|p| w.research.can_research(p)) {
-            return Project;
-        }
-        if m.modules == 0 {
-            return Input;
-        }
-    }
-    Ready
 }
+
 pub(crate) fn status_light(
     state: MachineState,
     globally_paused: bool,

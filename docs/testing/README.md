@@ -29,6 +29,9 @@ xvfb-run -a --server-args="-screen 0 1920x1440x24" \
 `test_native_inspector_navigation.py` valida cambio de selección y pegado explícito
 con eventos OS; `test_native_lan.py` comprueba el mismo flujo como invitado.
 
+`test_native_machine_signals.py` verifica estado al apuntar y píxeles de luces CPU;
+el piloto de diagnóstico contrasta las señales con el inspector y reparación real.
+
 También se conservan pilotos funcionales actuales en `scripts/tests/test_native_*.py`:
 HUD, escalado, accesibilidad, atlas, puertos, diagnóstico, guía y construcción.
 `test_native_placement_feedback.py` comprueba la anotación mínima con entrada OS

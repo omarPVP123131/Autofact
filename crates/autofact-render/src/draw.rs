@@ -8,6 +8,10 @@ use autofact_assets::{BeltShape, Sprite, SpriteKind, Sprites};
 use autofact_core::{BuildKind, Dir, Footprint, ItemType, Position, World};
 use std::f32::consts::FRAC_PI_2;
 
+#[path = "draw/signals.rs"]
+mod signals;
+pub(crate) use signals::draw_machine_lamps;
+
 const BELT_VISUAL_SPEED: f32 = 2.0;
 
 /// Estado cinemático y de animación procedural del ingeniero.

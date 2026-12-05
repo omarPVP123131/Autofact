@@ -576,7 +576,7 @@ impl DesktopUi {
             } else {
                 production_badge(d.issue, manual)
             };
-            let color = if d.issue.is_some() { AMBER } else { GREEN };
+            let color = machine_badge_color(&s.world, id, s.paused);
             c.rect(r, 0xf0111923, 3);
             c.outline(r, color, 3);
             c.text(symbol, r.x + 7, r.y + 17, 11, true, color);
