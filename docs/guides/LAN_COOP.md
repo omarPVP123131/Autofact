@@ -2,7 +2,7 @@
 
 ## Jugar
 
-El protocolo actual es **LAN v4**, incompatible con v1/v2/v3. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
+El protocolo actual es **LAN v5**, incompatible con v1/v2/v3/v4. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
 No se necesitan cuenta, servidor externo, navegador ni servicios de Internet.
 El transporte de este MVP es IPv4, sin cifrado ni autenticación: **no abrir los
 puertos al exterior ni reenviarlos en el router**. No usarlo en una red pública.
@@ -89,8 +89,13 @@ Para alojar una partida guardada propia, usar el menú después de cargarla;
   mejorar una ensambladora Mk.1 a Mk.2 y rearmar la red de la selección. El
   anfitrión comprueba tecnología/coste/espacio según su modo de construcción.
   `E` invitado no rearma todas las redes ni busca otra máquina como sustituta.
-- Láser, losas, rutas de camiones, copiar/pegar configuración y trazado por lotes
-  siguen a cargo del anfitrión.
+- **Copiar/pegar ajustes:** los botones del inspector copian filtros de brazos/divisores,
+  modo de fundición o receta de ensambladora, orientación y encendido, solo entre máquinas del mismo
+  tipo. El invitado envía una única solicitud atómica con los ajustes observados del
+  destino; el anfitrión valida compatibilidad, nivel, lote vacío si cambia receta/modo y
+  ausencia de cambios concurrentes antes de aplicar nada. No copia objetos, combustible,
+  progreso ni mejoras. [Uso y contratos](MACHINE_CONFIGURATION.md).
+- Láser, losas, rutas de camiones y trazado por lotes siguen a cargo del anfitrión.
 - Solo el anfitrión guarda. Mientras LAN esté activa no se permite sustituir la
   fábrica por otra carga/nueva partida. Primero hay que desconectar.
 - Al desaparecer la conexión, el anfitrión continúa su fábrica y el invitado
@@ -120,7 +125,7 @@ límite recibe un aviso con tamaño y máximo permitido antes de cerrar la conex
 si el transporte permite entregarlo. El anfitrión sigue disponible; no se trunca ni
 modifica su guardado. Este enfoque
 mantiene el límite de fábrica, no promete capacidad ilimitada. La sincronización
-v4 compara el tamaño codificado: envía reemplazos de líneas del guardado canónico
+introducida en v4 compara el tamaño codificado: envía reemplazos de líneas del guardado canónico
 solo si ahorran al menos 20 % frente al snapshot. Cada dos segundos envía uno
 completo, y también al entrar o recuperar una base. Los deltas llevan tick base y
 hashes; una base incorrecta nunca se instala parcialmente y solicita resíncronización.

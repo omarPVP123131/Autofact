@@ -1,6 +1,8 @@
 //! El `World`: reúne el ECS generacional, soporte multi-celda (`Footprint`),
 //! índice espacial determinista, vetas geológicas, simulación y persistencia.
 
+mod configuration;
+pub use configuration::{ConfigurationError, MachineConfiguration};
 mod construction;
 mod crafting;
 mod entities;

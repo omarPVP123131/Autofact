@@ -6,6 +6,7 @@ pub(crate) mod cooperation;
 mod interpolation;
 pub(crate) mod inventory;
 mod metrics;
+pub(crate) mod paste;
 mod recovery;
 mod replication;
 mod safety;

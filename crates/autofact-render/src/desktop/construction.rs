@@ -6,7 +6,6 @@ pub(super) struct ConstructionTools {
     pub(super) route_mode: bool,
     pub(super) vertical_first: bool,
     pub(super) route: Option<BeltGesture>,
-    pub(super) copied: Option<MachineConfiguration>,
     pub(super) pinned_flow: Option<EntityId>,
     pub(super) configuration_result: String,
 }
@@ -17,64 +16,6 @@ pub(super) struct BeltGesture {
     pub(super) vertical_first: bool,
     pub(super) mode: crate::BuildMode,
     pub(super) viewport: (i32, i32),
-}
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum MachineConfiguration {
-    Assembler(crate::RecipeId, Dir),
-    Smelter(autofact_core::SmelterMode, Dir),
-}
-impl MachineConfiguration {
-    pub(super) fn read(s: &Session) -> Option<Self> {
-        let id = s.selected_entity_id()?;
-        if let Some(a) = s.world.assemblers.get(id) {
-            Some(Self::Assembler(a.recipe, a.dir))
-        } else {
-            s.world
-                .smelters
-                .get(id)
-                .map(|m| Self::Smelter(m.mode, m.dir))
-        }
-    }
-    pub(super) fn label(self) -> String {
-        match self {
-            Self::Assembler(r, d) => format!("{} · {}", r.def().short_es, cardinal(d)),
-            Self::Smelter(m, d) => format!("{} · {}", m.label_es(), cardinal(d)),
-        }
-    }
-    pub(super) fn direction(self) -> Dir {
-        match self {
-            Self::Assembler(_, d) | Self::Smelter(_, d) => d,
-        }
-    }
-    pub(super) fn rejection(self, s: &Session) -> Option<&'static str> {
-        let Some(id) = s.selected_entity_id() else {
-            return Some("Selecciona una máquina.");
-        };
-        match self {
-            Self::Assembler(recipe, _) => {
-                let Some(a) = s.world.assemblers.get(id) else {
-                    return Some("Solo se pega en otra ensambladora.");
-                };
-                if a.tier < recipe.def().min_tier {
-                    return Some("Nivel de ensambladora insuficiente.");
-                }
-                if a.recipe != recipe
-                    && (a.in_a > 0 || a.in_b > 0 || a.in_c > 0 || a.out_count > 0 || a.timer > 0.)
-                {
-                    return Some("Vacía la máquina y termina el ciclo antes de cambiar receta; no se transfieren inventarios.");
-                }
-            }
-            Self::Smelter(mode, _) => {
-                let Some(m) = s.world.smelters.get(id) else {
-                    return Some("Solo se pega en otro horno.");
-                };
-                if m.mode != mode && (m.input_ore > 0 || m.output_plates > 0 || m.timer > 0.) {
-                    return Some("Vacía el horno y termina el ciclo antes de cambiar metal; no se transfieren inventarios.");
-                }
-            }
-        }
-        None
-    }
 }
 pub(super) struct BeltPlan {
     pub(super) cells: Vec<(i32, i32, Dir)>,
@@ -333,146 +274,6 @@ impl DesktopUi {
         }
         false
     }
-    pub(super) fn configuration_action(&mut self, s: &mut Session, paste: bool) {
-        if !paste {
-            if let Some(cfg) = MachineConfiguration::read(s) {
-                self.construction.copied = Some(cfg);
-                self.construction_notice(
-                    s,
-                    "CONFIGURACIÓN COPIADA",
-                    format!(
-                        "{} · solo receta/modo y orientación, sin inventarios.",
-                        cfg.label()
-                    ),
-                    true,
-                );
-            }
-            return;
-        }
-        let Some(cfg) = self.construction.copied else {
-            return;
-        };
-        if let Some(reason) = cfg.rejection(s) {
-            self.construction_notice(s, "CONFIGURACIÓN NO APLICADA", reason.into(), false);
-            return;
-        }
-        match cfg {
-            MachineConfiguration::Assembler(r, _) => s.set_selected_assembler_recipe(r),
-            MachineConfiguration::Smelter(m, _) => s.set_selected_smelter_mode(m),
-        }
-        let d = match cfg.direction() {
-            Dir::East => 0,
-            Dir::South => 1,
-            Dir::West => 2,
-            Dir::North => 3,
-        };
-        self.dispatch(s, Action::Direction(d));
-        self.construction_notice(
-            s,
-            "CONFIGURACIÓN APLICADA",
-            format!(
-                "{} · no se transfirieron inventarios ni se cambió pausa/nivel.",
-                cfg.label()
-            ),
-            true,
-        );
-    }
-    pub(super) fn configuration_controls(
-        &mut self,
-        s: &Session,
-        c: &mut Canvas,
-        x: i32,
-        y: i32,
-        width: i32,
-    ) -> i32 {
-        if s.selected_entity_id()
-            .and_then(|id| inspect_flow(&s.world, id))
-            .is_none()
-        {
-            return y;
-        }
-        let bw = ((width - 16) / 3).min(240);
-        self.button(
-            c,
-            Rect::new(x, y, bw, 34),
-            "Copiar ajustes",
-            Action::CopyConfiguration,
-            false,
-            MachineConfiguration::read(s).is_some(),
-        );
-        let enabled = self
-            .construction
-            .copied
-            .is_some_and(|cfg| cfg.rejection(s).is_none());
-        self.button(
-            c,
-            Rect::new(x + bw + 8, y, bw, 34),
-            "Pegar ajustes",
-            Action::PasteConfiguration,
-            false,
-            enabled,
-        );
-        self.button(
-            c,
-            Rect::new(x + 2 * (bw + 8), y, bw, 34),
-            "Ver conexiones",
-            Action::ShowConnections,
-            false,
-            true,
-        );
-        let mut text = self
-            .construction
-            .copied
-            .map(|cfg| {
-                format!(
-                    "PEGAR: {}. {}",
-                    cfg.label(),
-                    cfg.rejection(s)
-                        .unwrap_or("Compatible; receta/modo y orientación. Sin inventarios.")
-                )
-            })
-            .unwrap_or(
-                "Copia receta/modo y orientación; después selecciona otra máquina del mismo tipo."
-                    .into(),
-            );
-        if !self.construction.configuration_result.is_empty() {
-            text.push_str(&format!(
-                " Última operación: {}",
-                self.construction.configuration_result
-            ));
-        }
-        c.wrap(&text, x, y + 53, width, 11, 16, false, MUTED) + 10
-    }
-    pub(super) fn configuration_height(&self, s: &Session, width: i32) -> i32 {
-        if s.selected_entity_id()
-            .and_then(|id| inspect_flow(&s.world, id))
-            .is_none()
-        {
-            return 0;
-        }
-        let mut text = self
-            .construction
-            .copied
-            .map(|cfg| {
-                format!(
-                    "PEGAR: {}. {}",
-                    cfg.label(),
-                    cfg.rejection(s)
-                        .unwrap_or("Compatible; receta/modo y orientación. Sin inventarios.")
-                )
-            })
-            .unwrap_or(
-                "Copia receta/modo y orientación; después selecciona otra máquina del mismo tipo."
-                    .into(),
-            );
-        if !self.construction.configuration_result.is_empty() {
-            text.push_str(&format!(
-                " Última operación: {}",
-                self.construction.configuration_result
-            ));
-        }
-        63 + text_line_count(&text, width as f32, 11, false) as i32 * 16
-    }
     pub(super) fn draw_belt_route(&self, s: &Session, c: &mut Canvas) {
         let Some(g) = self.construction.route.as_ref() else {
             return;
@@ -651,7 +452,7 @@ mod construction_tests {
         assert_eq!(s.world.belts.iter().count(), 2);
     }
     #[test]
-    fn copying_and_pasting_empty_assembler_preserves_source_tier_pause_and_bags() {
+    fn copying_and_pasting_empty_assembler_preserves_source_tier_and_bags_and_copies_enabled() {
         let (mut u, mut s) = setup();
         let src = s
             .world
@@ -672,7 +473,7 @@ mod construction_tests {
         assert_eq!(a.recipe, RecipeId::IronGear);
         assert_eq!(a.dir, Dir::South);
         assert_eq!(a.tier, 1);
-        assert!(s.world.disabled_entities.contains(&dst));
+        assert!(!s.world.disabled_entities.contains(&dst));
         assert_eq!(format!("{:?}", s.world.backpack), bag);
         assert_eq!(s.world.assemblers.get(src).unwrap().in_a, 2);
     }
@@ -684,10 +485,11 @@ mod construction_tests {
             .spawn_assembler(40, 40, Dir::East, RecipeId::CopperWire);
         s.world.assemblers.get_mut(dst).unwrap().in_a = 1;
         s.selected_cell = Some((40, 40));
-        u.construction.copied = Some(MachineConfiguration::Assembler(
-            RecipeId::IronGear,
-            Dir::West,
-        ));
+        s.machine_clipboard = Some(autofact_core::MachineConfiguration::Assembler {
+            recipe: RecipeId::IronGear,
+            direction: Dir::West,
+            enabled: true,
+        });
         let before = s.world.save_to_string();
         u.configuration_action(&mut s, true);
         assert_eq!(before, s.world.save_to_string());
@@ -704,10 +506,11 @@ mod construction_tests {
         a.out_count = 2;
         a.timer = 0.25;
         s.selected_cell = Some((40, 40));
-        u.construction.copied = Some(MachineConfiguration::Assembler(
-            RecipeId::CopperWire,
-            Dir::North,
-        ));
+        s.machine_clipboard = Some(autofact_core::MachineConfiguration::Assembler {
+            recipe: RecipeId::CopperWire,
+            direction: Dir::North,
+            enabled: true,
+        });
         u.configuration_action(&mut s, true);
         let a = s.world.assemblers.get(dst).unwrap();
         assert_eq!((a.in_a, a.out_count), (3, 2));
@@ -720,10 +523,11 @@ mod construction_tests {
         let dst = s.world.spawn_smelter(40, 40, Dir::East, 1.);
         s.world.smelters.get_mut(dst).unwrap().output_plates = 1;
         s.selected_cell = Some((40, 40));
-        u.construction.copied = Some(MachineConfiguration::Smelter(
-            autofact_core::SmelterMode::Copper,
-            Dir::North,
-        ));
+        s.machine_clipboard = Some(autofact_core::MachineConfiguration::Smelter {
+            mode: autofact_core::SmelterMode::Copper,
+            direction: Dir::North,
+            enabled: true,
+        });
         let before = s.world.save_to_string();
         u.configuration_action(&mut s, true);
         assert_eq!(before, s.world.save_to_string());
@@ -733,10 +537,11 @@ mod construction_tests {
             s.world.smelters.get(dst).unwrap().mode,
             autofact_core::SmelterMode::Copper
         );
-        u.construction.copied = Some(MachineConfiguration::Assembler(
-            RecipeId::IronGear,
-            Dir::West,
-        ));
+        s.machine_clipboard = Some(autofact_core::MachineConfiguration::Assembler {
+            recipe: RecipeId::IronGear,
+            direction: Dir::West,
+            enabled: true,
+        });
         let before = s.world.save_to_string();
         u.configuration_action(&mut s, true);
         assert_eq!(before, s.world.save_to_string());
@@ -791,19 +596,21 @@ mod construction_tests {
         // All current recipes allow tier 1; use a synthetic tier 0 to exercise the lower-bound guard.
         s.world.assemblers.get_mut(id).unwrap().tier = 0;
         s.selected_cell = Some((40, 40));
-        u.construction.copied = Some(MachineConfiguration::Assembler(
-            RecipeId::TelemetryModule,
-            Dir::North,
-        ));
+        s.machine_clipboard = Some(autofact_core::MachineConfiguration::Assembler {
+            recipe: RecipeId::TelemetryModule,
+            direction: Dir::North,
+            enabled: true,
+        });
         let before = s.world.save_to_string();
         u.configuration_action(&mut s, true);
         assert_eq!(before, s.world.save_to_string());
-        assert!(u.receipt.detail.contains("Nivel"));
+        assert!(u.receipt.detail.contains("nivel"));
         s.world.assemblers.get_mut(id).unwrap().tier = 1;
-        u.construction.copied = Some(MachineConfiguration::Assembler(
-            RecipeId::IronGear,
-            Dir::South,
-        ));
+        s.machine_clipboard = Some(autofact_core::MachineConfiguration::Assembler {
+            recipe: RecipeId::IronGear,
+            direction: Dir::South,
+            enabled: true,
+        });
         u.configuration_action(&mut s, true);
         assert_eq!(s.world.assemblers.get(id).unwrap().dir, Dir::South);
         let saved = s.world.save_to_string();

@@ -44,7 +44,7 @@ def close(p,game):
 with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
     tmp=Path(tmp);games=[];pilots=[];logs=[]
     try:
-        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 6 4 E auto none 60 0 0 0 0\nPOD_CARGO 0 0 20 0 0 0 3\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
+        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 6 4 E auto none 60 0 0 0 0\nSMELTER2 14 4 E auto none 60 0 0 0 0\nPOD_CARGO 0 0 20 0 0 0 3\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
             env=dict(os.environ,AUTOFACT_DATA_DIR=str(tmp/name/'data'),AUTOFACT_QA_DIR=str(tmp/name/'qa'),LIBGL_ALWAYS_SOFTWARE='1')
             f=tmp/(name+'.map');f.write_text(fixture)
             sp.run([str(BIN),'--import-legacy',str(f)],env=env,check=True,capture_output=True)
@@ -79,6 +79,20 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         host.wait(lambda s:s['world_signature']==guest.state()['world_signature'])
         check('guest_machine_pause_is_shared_not_factory_pause',host.state()['paused'])
         guest.shot(OUT/'guest-machine-settings.png')
+        # Real inspector controls, one atomic paste, no material copy.
+        reveal(guest,'CopyConfiguration',up=True);guest.click('CopyConfiguration')
+        guest.key('Escape');guest.click('Tool(0)')
+        target=next(p for p in guest.state()['construction_probes'] if p['cell']==[14,4])
+        guest.point(*map(int,target['screen']))
+        guest.wait(lambda s:s['lan_selected_settings'].get('3')==0)
+        inventory=guest.state()['shared_inventory']
+        reveal(guest,'PasteConfiguration');guest.click('PasteConfiguration')
+        guest.wait(lambda s:s['lan_selected_settings'].get('3')==2 and s['lan_selected_settings'].get('6')==0)
+        host.wait(lambda s:s['world_signature']==guest.state()['world_signature'])
+        check('guest_atomic_paste_copies_mode_and_enabled_together',True)
+        check('guest_paste_copies_orientation_and_preserves_shared_inventory',
+              guest.state()['lan_selected_settings'].get('1')==0 and guest.state()['shared_inventory']==inventory)
+        guest.shot(OUT/'guest-pasted-settings.png')
         guest.key('Escape');guest.key('space');check('guest_cannot_toggle_host_pause',guest.state()['paused'] and host.state()['paused'])
         guest.key('1');probe=next(p for p in guest.state()['placement_probes'] if p['cell']==[10,4]);guest.move(*map(int,probe['screen']));guest.wait(lambda s:s['placement']=='OK')
         before=host.state()['entities'];guest.point(*map(int,probe['screen']))

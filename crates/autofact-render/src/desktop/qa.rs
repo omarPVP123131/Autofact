@@ -163,16 +163,15 @@ impl DesktopUi {
                 exit
             ),
         );
-        let config = MachineConfiguration::read(s)
-            .map(|c| qa_json(&c.label()))
+        let config = selected_configuration(s)
+            .map(|c| qa_json(&configuration_label(c)))
             .unwrap_or("null".into());
-        let paste = self
-            .construction
-            .copied
-            .map(|c| qa_json(c.rejection(s).unwrap_or("OK")))
+        let paste = s
+            .machine_clipboard
+            .map(|_| qa_json(paste_rejection(s).unwrap_or("OK")))
             .unwrap_or("null".into());
         let tail = text.rfind('}').unwrap();
-        text.insert_str(tail,&format!(",\"belt_route_mode\":{},\"belt_route\":{},\"copied_configuration\":{},\"selected_configuration\":{},\"paste_reason\":{},\"configuration_result\":{},\"connections_pinned\":{}",self.construction.route_mode,route,self.construction.copied.map(|c|qa_json(&c.label())).unwrap_or("null".into()),config,paste,qa_json(&self.construction.configuration_result),self.construction.pinned_flow.is_some()));
+        text.insert_str(tail,&format!(",\"belt_route_mode\":{},\"belt_route\":{},\"copied_configuration\":{},\"selected_configuration\":{},\"paste_reason\":{},\"configuration_result\":{},\"connections_pinned\":{}",self.construction.route_mode,route,s.machine_clipboard.map(|c|qa_json(&configuration_label(c))).unwrap_or("null".into()),config,paste,qa_json(&self.construction.configuration_result),self.construction.pinned_flow.is_some()));
         let probes = [
             (2, 6),
             (6, 4),

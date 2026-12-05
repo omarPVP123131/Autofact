@@ -241,6 +241,7 @@ pub struct Session {
     pub canvas_hotbar_enabled: bool,
     /// Celda ancla seleccionada para el Inspector técnico estilo Satisfactory/Factorio.
     pub selected_cell: Option<(i32, i32)>,
+    pub(crate) machine_clipboard: Option<autofact_core::MachineConfiguration>,
     prev_any_tripped: bool,
     sfx_seq: u16,
     sfx_kind: u8,

@@ -46,6 +46,7 @@ impl Session {
             cam_follow: false,
             canvas_hotbar_enabled: true,
             selected_cell: None,
+            machine_clipboard: None,
             prev_any_tripped,
             sfx_seq: 0,
             sfx_kind: 0,
@@ -104,6 +105,7 @@ impl Session {
     }
 
     pub fn reset_metrics(&mut self) {
+        self.machine_clipboard = None;
         self.sim_time = 0.0;
         self.acc = 0.0;
         self.belt_motion.clear();

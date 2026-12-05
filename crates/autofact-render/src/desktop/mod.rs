@@ -10,6 +10,8 @@ use crate::{
 mod mono_assets {
     include!("../ui_mono.rs");
 }
+mod configuration_clipboard;
+use configuration_clipboard::{configuration_label, paste_rejection, selected_configuration};
 mod machine;
 use machine::*;
 mod composite;

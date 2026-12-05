@@ -57,6 +57,12 @@ impl Session {
                     self.world.deposit_backpack_to_pod();
                 }
             }
+            38 => {
+                self.copy_machine_configuration();
+            }
+            39 => {
+                self.paste_machine_configuration();
+            }
             _ => {}
         }
     }

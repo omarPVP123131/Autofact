@@ -1,6 +1,7 @@
 //! Internal Session implementation, split by responsibility.
 use crate::*;
 
+mod configuration;
 mod construction;
 mod crafting;
 mod drawing;

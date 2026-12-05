@@ -1,6 +1,6 @@
 //! Strict framing payloads. Decode validates sizes, enums, floats and trailing bytes.
-use crate::Setting;
-pub const VERSION: u16 = 4;
+use crate::{MachineSettings, Setting};
+pub const VERSION: u16 = 5;
 pub const MAX_FRAME: usize = 1024 * 1024;
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Pose {
@@ -11,6 +11,12 @@ pub struct Pose {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
+    Paste {
+        x: i32,
+        y: i32,
+        expected: MachineSettings,
+        value: MachineSettings,
+    },
     Build {
         kind: u8,
         x: i32,
@@ -223,6 +229,23 @@ pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
             o.push(3);
             o.extend(seq.to_le_bytes());
             match command {
+                Command::Paste {
+                    x,
+                    y,
+                    expected,
+                    value,
+                } => {
+                    let expected = expected.to_wire()?;
+                    let value = value.to_wire()?;
+                    if expected[0] != value[0] {
+                        return Err("Máquinas incompatibles".into());
+                    }
+                    o.push(10);
+                    o.extend(expected);
+                    o.extend(value);
+                    o.extend(x.to_le_bytes());
+                    o.extend(y.to_le_bytes());
+                }
                 Command::Craft { recipe } => o.extend([4, *recipe]),
                 Command::CancelCraft { slot, expected } => {
                     o.extend([5, *slot]);
@@ -452,6 +475,20 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
                         kind,
                         x: r.i32()?,
                         y: r.i32()?,
+                    }
+                }
+                10 => {
+                    let expected =
+                        MachineSettings::from_wire([r.u8()?, r.u8()?, r.u8()?, r.u8()?])?;
+                    let value = MachineSettings::from_wire([r.u8()?, r.u8()?, r.u8()?, r.u8()?])?;
+                    if expected.to_wire()?[0] != value.to_wire()?[0] {
+                        return Err("Máquinas incompatibles".into());
+                    }
+                    Command::Paste {
+                        x: r.i32()?,
+                        y: r.i32()?,
+                        expected,
+                        value,
                     }
                 }
                 _ => return Err("Comando desconocido".into()),

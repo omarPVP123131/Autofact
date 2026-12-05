@@ -1,6 +1,6 @@
-# LAN v4: escalabilidad incremental conservadora
+# LAN v5: escalabilidad incremental conservadora
 
-Continuación de [las tres fases LAN](LAN_PHASES.md). Protocolo v4 y guardado v11
+Continuación de [las tres fases LAN](LAN_PHASES.md). Protocolo v5 y guardado v11
 sin cambios; la autoridad sigue siendo del anfitrión.
 
 ## Qué cambia
@@ -78,3 +78,5 @@ este cambio: conserva el criterio de ahorro y las instantáneas completas cada
 dos segundos. El fallback completo sigue siendo necesario. Los resultados de
 CPU, cuadros instrumentados y B/s deben informarse por separado, sin presentar
 trabajo movido a otro hilo como trabajo eliminado.
+
+La evolución v5 añade [pegado atómico de ajustes](../guides/MACHINE_CONFIGURATION.md), sin cambiar los contratos de delta/transporte descritos aquí.

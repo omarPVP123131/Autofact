@@ -5,6 +5,18 @@ use autofact_net::Setting;
 impl DesktopUi {
     pub(super) fn lan_machine_action(&mut self, s: &mut Session, a: Action) -> bool {
         let setting = match a {
+            Action::CopyConfiguration => {
+                self.configuration_action(s, false);
+                return true;
+            }
+            Action::PasteConfiguration => {
+                self.configuration_action(s, true);
+                return true;
+            }
+            Action::Command(c @ (38 | 39)) => {
+                s.control_action(c);
+                return true;
+            }
             Action::Research(t) => {
                 if t < 4 {
                     self.research_choice = Some(t);
