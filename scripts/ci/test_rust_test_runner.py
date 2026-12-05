@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from run_rust_tests import COMMAND, annotation, run
+from run_rust_tests import COMMAND, annotation, failure_chunks, run
 
 
 class RustTestRunnerTests(unittest.TestCase):
@@ -49,6 +49,17 @@ class RustTestRunnerTests(unittest.TestCase):
         self.assertLess(len(emitted), 12500)
         self.assertIn('last%25line', emitted)
         self.assertEqual(annotation('x%\r\ny'), 'x%25%0D%0Ay')
+
+    def test_multibyte_escaped_annotation_bytes_stay_below_limit(self):
+        chunks = failure_chunks(('á🚧%\n' * 3000) + 'PANIC_AT_END')
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(all(len(c.encode('utf-8')) <= 2400 for c in chunks))
+        self.assertTrue(chunks[-1].endswith('PANIC_AT_END'))
+
+    def test_panic_tail_is_emitted_first_and_not_lost_after_test_names(self):
+        _, output = self.invoke("print('passed test\\n' * 200); print('PANIC_AT_END'); raise SystemExit(101)")
+        first_tail = output.split('::error title=Rust failure tail ', 1)[1].split('\n', 1)[0]
+        self.assertIn('PANIC_AT_END', first_tail)
 
     def test_launch_failure_is_not_success(self):
         output = io.StringIO()
