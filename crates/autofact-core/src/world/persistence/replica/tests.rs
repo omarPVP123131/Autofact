@@ -123,3 +123,13 @@ fn sparse_historical_entity_ids_do_not_allocate_unbounded_cache() {
     assert!(cache.cache.is_empty());
     assert_eq!(cache.formatted, 1);
 }
+
+#[test]
+fn cache_preserves_signed_zero_canonical_text_identity() {
+    let mut w = World::new();
+    let id = w.spawn_belt(10, 10, Dir::East);
+    let mut cache = ReplicaEncoder::default();
+    assert_eq!(cache.encode(&w), w.save_to_string());
+    w.belts.get_mut(id).unwrap().progress = -0.0;
+    assert_eq!(cache.encode(&w), w.save_to_string());
+}

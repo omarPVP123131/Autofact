@@ -31,6 +31,29 @@ machines! {
     Generator, coal_generators, CoalGenerator;
     Depot, depots, Depot;
 }
+impl Machine {
+    fn same_record(self, other: Self) -> bool {
+        // IEEE numeric equality merges +0/-0, but the canonical writer does not.
+        // NaN already compares unequal and is never eligible for cache reuse.
+        self == other && self.negative_zero_fields() == other.negative_zero_fields()
+    }
+    fn negative_zero_fields(self) -> u8 {
+        let values = match self {
+            Self::Miner(v) => [v.timer, v.interval],
+            Self::Belt(v) => [v.progress, 0.],
+            Self::Underground(v) => [v.progress, 0.],
+            Self::Inserter(v) => [v.swing, v.speed],
+            Self::Smelter(v) => [v.timer, v.craft_time],
+            Self::Assembler(v) => [v.timer, 0.],
+            Self::Lab(v) => [v.timer, v.research_time],
+            Self::Generator(v) => [v.burn_timer, v.burn_max],
+            _ => [0., 0.],
+        };
+        values.iter().enumerate().fold(0, |mask, (i, v)| {
+            mask | (u8::from(v.to_bits() == 0x8000_0000) << i)
+        })
+    }
+}
 const MAX_CACHED_SLOTS: usize = 65_536;
 struct Cached {
     id: EntityId,
@@ -70,7 +93,7 @@ impl ReplicaEncoder {
             }
             let slot = &mut self.cache[id.index()];
             let unchanged = slot.as_ref().is_some_and(|c| {
-                reusable && c.id == id && c.position == position && c.machine == machine
+                reusable && c.id == id && c.position == position && c.machine.same_record(machine)
             });
             if unchanged {
                 self.reused += 1;
