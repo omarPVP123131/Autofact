@@ -45,9 +45,9 @@ pub use recipes::{
 };
 pub use tech::{ResearchState, TechDef, TechId, TECHS};
 pub use world::{
-    BuildKind, BuildMode, ConfigurationError, CostEntry, LaserTarget, MachineConfiguration,
-    PlaceError, World, DEFAULT_INSERTER_SPEED, DEFAULT_LAB_RESEARCH_TIME, DEFAULT_MINER_INTERVAL,
-    DEFAULT_SMELTER_CRAFT_TIME, PHASE1_GOAL_PLATES_PER_MIN,
+    BeltRoute, BeltRouteError, BuildKind, BuildMode, ConfigurationError, CostEntry, LaserTarget,
+    MachineConfiguration, PlaceError, World, DEFAULT_INSERTER_SPEED, DEFAULT_LAB_RESEARCH_TIME,
+    DEFAULT_MINER_INTERVAL, DEFAULT_SMELTER_CRAFT_TIME, MAX_BELT_ROUTE, PHASE1_GOAL_PLATES_PER_MIN,
 };
 
 /// Pasos de simulación por segundo (timestep fijo y determinista).

@@ -56,7 +56,7 @@ impl NativeLan {
                     s.set_status("Acción LAN confirmada por el anfitrión");
                 } else {
                     s.set_status(
-                        "Acción LAN rechazada: estado cambió, máquina ocupada, nivel o recursos; revisa y reintenta",
+                        "Acción LAN rechazada: estado/modo cambió, destino ocupado, nivel o materiales; revisa y reintenta",
                     )
                 };
                 Ok(())

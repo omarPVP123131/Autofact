@@ -649,9 +649,11 @@ impl DesktopUi {
                     TEXT,
                 );
                 c.wrap(
-                    plan.error.as_deref().unwrap_or(
-                        "Shift: alternar codo mientras lo mantienes. Suelta ratón: colocar todo. Esc o cruzar UI: cancelar.",
-                    ),
+                    plan.error.as_deref().unwrap_or(if s.lan_client {
+                        "Vista previa local. Suelta: solicitar TODO al anfitrión. Shift: alternar codo. Esc o cruzar UI: cancelar."
+                    } else {
+                        "Shift: alternar codo mientras lo mantienes. Suelta ratón: colocar todo. Esc o cruzar UI: cancelar."
+                    }),
                     x + 10,
                     r.y + 88,
                     bw - 24,

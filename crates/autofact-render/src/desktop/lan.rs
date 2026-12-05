@@ -114,7 +114,9 @@ impl DesktopUi {
     pub(super) fn lan_guest_action_allowed(a: Action) -> bool {
         matches!(
             a,
-            Action::LanLeave
+            Action::BeltRouteMode
+                | Action::BeltRouteOrder
+                | Action::LanLeave
                 | Action::AudioMute
                 | Action::Close
                 | Action::Inventory
@@ -257,7 +259,6 @@ mod tests {
             Action::Cancel(0),
             Action::StartResearch,
             Action::PasteConfiguration,
-            Action::BeltRouteMode,
         ] {
             ui.dispatch(&mut s, a);
         }

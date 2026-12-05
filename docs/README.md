@@ -3,6 +3,7 @@
 ## Vigente
 
 - [Compilar y ejecutar](guides/BUILD.md)
+- [Tramos cooperativos de cintas](guides/COOPERATIVE_BELT_ROUTES.md)
 - [Copiar y pegar ajustes de máquinas](guides/MACHINE_CONFIGURATION.md)
 - [Cooperativo LAN: uso y alcance del MVP](guides/LAN_COOP.md)
 - [Foco, audio y autoridad LAN](architecture/NATIVE_LAN_AUDIO_FOCUS.md)

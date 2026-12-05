@@ -166,14 +166,7 @@ impl World {
 
         // Si construimos encima de vegetación o afloramientos bajos (`XenoTree`, `BioShrub`, `RockOutcrop`),
         // se despejan limpiamente entregando su biomasa/mena a la Mochila en `BuildMode::Cost`.
-        let fp_build = kind.footprint();
-        for dy in 0..(fp_build.h as i32) {
-            for dx in 0..(fp_build.w as i32) {
-                if self.prop_at_cell(x + dx, y + dy).is_some() {
-                    let _ = self.clear_prop_at_cell(x + dx, y + dy, mode == BuildMode::Cost);
-                }
-            }
-        }
+        self.clear_construction_props(x, y, kind.footprint(), mode);
 
         let res = match kind {
             BuildKind::Belt => self.try_spawn_belt(x, y, dir),
@@ -198,6 +191,23 @@ impl World {
             self.refresh_power();
         }
         res
+    }
+
+    /// Shared single/batch placement side effect, invoked only after full validation.
+    pub(in crate::world) fn clear_construction_props(
+        &mut self,
+        x: i32,
+        y: i32,
+        fp: Footprint,
+        mode: BuildMode,
+    ) {
+        for dy in 0..(fp.h as i32) {
+            for dx in 0..(fp.w as i32) {
+                if self.prop_at_cell(x + dx, y + dy).is_some() {
+                    let _ = self.clear_prop_at_cell(x + dx, y + dy, mode == BuildMode::Cost);
+                }
+            }
+        }
     }
 
     /// Demuele la estructura que cubre `(x, y)`, preserva todo su contenido interno

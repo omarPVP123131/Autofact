@@ -45,6 +45,8 @@ mod inventory_compact;
 use guidance::*;
 mod diagnosis;
 use diagnosis::*;
+#[cfg(test)]
+mod belt_routes_tests;
 mod construction;
 use construction::*;
 

@@ -2,7 +2,7 @@
 
 ## Jugar
 
-El protocolo actual es **LAN v5**, incompatible con v1/v2/v3/v4. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
+El protocolo actual es **LAN v6**, incompatible con v1/v2/v3/v4/v5. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
 No se necesitan cuenta, servidor externo, navegador ni servicios de Internet.
 El transporte de este MVP es IPv4, sin cifrado ni autenticación: **no abrir los
 puertos al exterior ni reenviarlos en el router**. No usarlo en una red pública.
@@ -95,7 +95,14 @@ Para alojar una partida guardada propia, usar el menú después de cargarla;
   destino; el anfitrión valida compatibilidad, nivel, lote vacío si cambia receta/modo y
   ausencia de cambios concurrentes antes de aplicar nada. No copia objetos, combustible,
   progreso ni mejoras. [Uso y contratos](MACHINE_CONFIGURATION.md).
-- Láser, losas, rutas de camiones y trazado por lotes siguen a cargo del anfitrión.
+- **Tramos cooperativos de cintas:** activa «Tramo» con la herramienta de cintas,
+  arrastra y suelta para solicitar hasta 64 celdas en un único pedido. Puedes elegir
+  codo horizontal/vertical primero o invertirlo mientras mantienes Shift. La vista
+  previa no coloca ni reserva materiales. El anfitrión valida todas las celdas,
+  el coste total y el modo observado antes de colocar/gastar nada. Un obstáculo,
+  cinta existente o presupuesto insuficiente rechaza TODO el tramo; no se reorientan
+  cintas existentes. [Uso, límites y cancelaciones](COOPERATIVE_BELT_ROUTES.md).
+- Láser, losas y rutas de camiones siguen a cargo del anfitrión.
 - Solo el anfitrión guarda. Mientras LAN esté activa no se permite sustituir la
   fábrica por otra carga/nueva partida. Primero hay que desconectar.
 - Al desaparecer la conexión, el anfitrión continúa su fábrica y el invitado

@@ -44,7 +44,7 @@ def close(p,game):
 with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
     tmp=Path(tmp);games=[];pilots=[];logs=[]
     try:
-        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 6 4 E auto none 60 0 0 0 0\nSMELTER2 14 4 E auto none 60 0 0 0 0\nPOD_CARGO 0 0 20 0 0 0 3\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
+        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 6 4 E auto none 60 0 0 0 0\nSMELTER2 14 4 E auto none 60 0 0 0 0\nBACKPACK 0 12 0 0 0 0 0 0 0\nPOD_CARGO 0 0 20 0 0 0 3\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
             env=dict(os.environ,AUTOFACT_DATA_DIR=str(tmp/name/'data'),AUTOFACT_QA_DIR=str(tmp/name/'qa'),LIBGL_ALWAYS_SOFTWARE='1')
             f=tmp/(name+'.map');f.write_text(fixture)
             sp.run([str(BIN),'--import-legacy',str(f)],env=env,check=True,capture_output=True)
@@ -54,6 +54,7 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
             added=ids(env)-before;assert len(added)==1,added;p.win=added.pop();pilots.append(p)
             p.cmd('xdotool','windowmove',p.win,'0' if name=='host' else '1150','0')
             settle(p);p.key('F9');p.wait(lambda s:s['screen']=='Playing');p.key('space');p.wait(lambda s:s['paused'])
+            if name=='host' and p.state()['build_mode']=='Sandbox':p.key('m')
         host,guest=pilots;original=guest.state()['world_signature']
         guest_save=tmp/'guest'/'data'/'autofact.map';save_bytes=guest_save.read_bytes()
         settle(host);host.click('System');host.click('LanHost');host.wait(lambda s:s['lan_host']);host.key('Escape')
@@ -100,6 +101,37 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         check('guest_construction_authoritative',host.state()['world_signature']==guest.state()['world_signature'])
         settle(host);host.key('1');probe=next(p for p in host.state()['placement_probes'] if p['cell']==[8,6]);host.point(*map(int,probe['screen']))
         guest.wait(lambda s:s['entities']==before+2);check('host_construction_replicated',host.state()['world_signature']==guest.state()['world_signature'])
+        # One buffered guest route, real down/held/up; no speculative placement.
+        settle(guest);guest.key('1');guest.click('BeltRouteMode')
+        check('guest_can_enable_route_mode',guest.state()['belt_route_mode'])
+        def route_point(cell):
+            return next(p['screen'] for p in guest.state()['construction_probes'] if p['cell']==list(cell))
+        def drag_route(start,end):
+            guest.move(*map(int,route_point(start)));guest.cmd('xdotool','mousedown','1')
+            guest.wait(lambda s:s['belt_route'] is not None)
+            guest.move(*map(int,route_point(end)))
+            return guest.wait(lambda s:s['belt_route'] is not None and s['belt_route']['end']==list(end))
+        snapshot=host.state()['world_signature'];entities=host.state()['entities']
+        plates=host.state()['shared_inventory']['backpack'][1]
+        try:
+            held=drag_route((6,8),(10,8))
+            check('guest_route_preview_contains_five_cells_and_exact_budget',len(held['belt_route']['cells'])==5 and held['belt_route']['error'] is None and held['build_mode']=='Cost')
+            check('held_guest_route_does_not_mutate_either_factory',held['world_signature']==snapshot and host.state()['world_signature']==snapshot)
+            guest.shot(OUT/'guest-route-preview.png')
+        finally:guest.cmd('xdotool','mouseup','1')
+        guest.wait(lambda s:s['belt_route'] is None)
+        host.wait(lambda s:s['entities']==entities+5)
+        guest.wait(lambda s:s['entities']==entities+5 and s['world_signature']==host.state()['world_signature'])
+        check('guest_route_authority_builds_all_five_and_charges_exactly_five',host.state()['shared_inventory']['backpack'][1]==plates-5)
+        guest.shot(OUT/'guest-route-applied.png')
+        snapshot=host.state()['world_signature']
+        try:
+            held=drag_route((6,8),(12,8))
+            check('occupied_guest_route_preview_rejects_existing_belts',held['belt_route']['blocked']==5 and held['belt_route']['error'] is not None)
+        finally:guest.cmd('xdotool','mouseup','1')
+        guest.wait(lambda s:s['belt_route'] is None);guest.refresh();guest.refresh()
+        check('rejected_guest_route_never_appends_partial_tail_or_spends',host.state()['world_signature']==snapshot and guest.state()['world_signature']==snapshot)
+        guest.click('BeltRouteMode')
         settle(guest);p0=guest.state()['player'];h0=host.state()['player'];guest.key('d')
         guest.wait(lambda s:s['player']!=p0);check('independent_movement',host.state()['player']==h0 and host.state()['remote_engineer'] is not None)
         guest.wait(lambda s:s['lan_metrics']['delta']>0 and s['lan_metrics']['rx_bytes']>0)

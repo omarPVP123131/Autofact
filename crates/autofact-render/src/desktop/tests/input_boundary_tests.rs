@@ -351,6 +351,7 @@ fn buffered_route_cancellation_cannot_start_a_new_world_behind_lifecycle() {
         vertical_first: false,
         mode: s.build_mode,
         viewport: ui.physical_viewport,
+        lan_guest: false,
     });
     let before = s.world.save_to_string();
     let mut f = FrameInput {
@@ -378,6 +379,7 @@ fn buffered_route_keeps_its_held_gesture_and_commits_only_on_real_release() {
         vertical_first: false,
         mode: s.build_mode,
         viewport: ui.physical_viewport,
+        lan_guest: false,
     });
     let point = s
         .cam

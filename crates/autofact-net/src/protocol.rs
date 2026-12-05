@@ -1,6 +1,6 @@
 //! Strict framing payloads. Decode validates sizes, enums, floats and trailing bytes.
-use crate::{MachineSettings, Setting};
-pub const VERSION: u16 = 5;
+use crate::{BeltRouteRequest, MachineSettings, Setting};
+pub const VERSION: u16 = 6;
 pub const MAX_FRAME: usize = 1024 * 1024;
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Pose {
@@ -11,6 +11,7 @@ pub struct Pose {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
+    BeltRoute(BeltRouteRequest),
     Paste {
         x: i32,
         y: i32,
@@ -229,6 +230,16 @@ pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
             o.push(3);
             o.extend(seq.to_le_bytes());
             match command {
+                Command::BeltRoute(r) => {
+                    if !r.valid() {
+                        return Err("Tramo LAN inválido (máximo 64 celdas)".into());
+                    }
+                    o.push(11);
+                    for v in [r.start.0, r.start.1, r.end.0, r.end.1] {
+                        o.extend(v.to_le_bytes());
+                    }
+                    o.extend([r.dir, r.vertical_first as u8, r.costs as u8]);
+                }
                 Command::Paste {
                     x,
                     y,
@@ -490,6 +501,19 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
                         expected,
                         value,
                     }
+                }
+                11 => {
+                    let intent = BeltRouteRequest {
+                        start: (r.i32()?, r.i32()?),
+                        end: (r.i32()?, r.i32()?),
+                        dir: r.u8()?,
+                        vertical_first: r.boolean()?,
+                        costs: r.boolean()?,
+                    };
+                    if !intent.valid() {
+                        return Err("Tramo LAN inválido (máximo 64 celdas)".into());
+                    }
+                    Command::BeltRoute(intent)
                 }
                 _ => return Err("Comando desconocido".into()),
             };

@@ -39,9 +39,9 @@ reserva las acciones 38 (copiar) y 39 (pegar), sin renumerar las anteriores. Los
 La copia local anterior de receta/modo y orientación se integra aquí y conserva su
 orientación; además ahora incluye filtros, encendido y autoridad LAN.
 
-## Autoridad LAN v5
+## Autoridad LAN v6 (pegado introducido en v5)
 
-Ambos equipos deben usar la misma compilación v5; versiones anteriores se rechazan
+Ambos equipos deben usar la misma compilación v6; versiones anteriores se rechazan
 al conectar. El invitado copia los valores recibidos y envía **un solo comando** de
 pegado, nunca varios cambios parciales de receta/filtro, orientación y encendido. No modifica especulativamente su réplica.
 El anfitrión resuelve celda/tipo y compara todos los ajustes copiados observados del

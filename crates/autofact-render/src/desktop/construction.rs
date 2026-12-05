@@ -1,6 +1,6 @@
 use super::*;
-// Alpha.13 native-only construction transactions. Core build/recipe rules unchanged.
-pub(super) const MAX_ROUTE: usize = 64;
+// Native gesture/feedback only. Route geometry and transactions belong to core.
+use autofact_core::{BeltRoute, BeltRouteError};
 #[derive(Default)]
 pub(super) struct ConstructionTools {
     pub(super) route_mode: bool,
@@ -16,6 +16,17 @@ pub(super) struct BeltGesture {
     pub(super) vertical_first: bool,
     pub(super) mode: crate::BuildMode,
     pub(super) viewport: (i32, i32),
+    pub(super) lan_guest: bool,
+}
+impl BeltGesture {
+    pub(super) fn intent(&self) -> BeltRoute {
+        BeltRoute {
+            start: self.start,
+            end: self.end,
+            last: self.direction,
+            vertical_first: self.vertical_first,
+        }
+    }
 }
 pub(super) struct BeltPlan {
     pub(super) cells: Vec<(i32, i32, Dir)>,
@@ -37,52 +48,16 @@ pub(super) fn belt_path_ordered(
     last: Dir,
     vertical_first: bool,
 ) -> Option<Vec<(i32, i32, Dir)>> {
-    let distance = (i64::from(start.0) - i64::from(end.0)).abs()
-        + (i64::from(start.1) - i64::from(end.1)).abs()
-        + 1;
-    if distance > MAX_ROUTE as i64 {
-        return None;
+    BeltRoute {
+        start,
+        end,
+        last,
+        vertical_first,
     }
-    let mut points = vec![start];
-    let (mut x, mut y) = start;
-    // Order is explicit and independent of mouse sampling. Shift temporarily inverts it.
-    for vertical in [vertical_first, !vertical_first] {
-        if vertical {
-            while y != end.1 {
-                y += (end.1 - y).signum();
-                points.push((x, y));
-            }
-        } else {
-            while x != end.0 {
-                x += (end.0 - x).signum();
-                points.push((x, y));
-            }
-        }
-    }
-    Some(
-        points
-            .iter()
-            .enumerate()
-            .map(|(i, &(x, y))| {
-                let d = points
-                    .get(i + 1)
-                    .map(|&(nx, ny)| {
-                        if nx > x {
-                            Dir::East
-                        } else if nx < x {
-                            Dir::West
-                        } else if ny > y {
-                            Dir::South
-                        } else {
-                            Dir::North
-                        }
-                    })
-                    .unwrap_or(last);
-                (x, y, d)
-            })
-            .collect(),
-    )
+    .cells()
+    .ok()
 }
+
 pub(super) fn belt_plan(s: &Session, g: &BeltGesture) -> BeltPlan {
     let Some(cells) = belt_path_ordered(g.start, g.end, g.direction, g.vertical_first) else {
         return BeltPlan {
@@ -93,20 +68,22 @@ pub(super) fn belt_plan(s: &Session, g: &BeltGesture) -> BeltPlan {
         };
     };
     let mut blocked = vec![];
-    for &(x, y, d) in &cells {
-        let reason = if s.world.belt_at(x, y).is_some() {
-            Some("Cinta existente; el tramo no reorienta cintas.".into())
-        } else {
-            s.world
-                .can_build(BuildKind::Belt, x, y, d, g.mode)
-                .err()
-                .map(|e| s.format_place_error(e))
-        };
+    for &(x, y, _) in &cells {
+        let reason = s
+            .world
+            .check_rect_free(x, y, autofact_core::Footprint::ONE)
+            .err()
+            .map(|e| {
+                if s.world.belt_at(x, y).is_some() {
+                    "Cinta existente; el tramo no reorienta cintas.".into()
+                } else {
+                    s.format_place_error(e)
+                }
+            });
         if let Some(reason) = reason {
             blocked.push(((x, y), reason));
         }
     }
-    let mut insufficient = false;
     let cost = if g.mode == crate::BuildMode::Sandbox {
         "Sandbox: sin coste".into()
     } else {
@@ -116,25 +93,28 @@ pub(super) fn belt_plan(s: &Session, g: &BeltGesture) -> BeltPlan {
             .map(|c| {
                 let total = c.amount * cells.len() as u32;
                 let have = s.world.available_for_build(c.item);
-                insufficient |= have < total;
                 format!("{total} {} (disponible {have})", ITEM_NAMES[c.item.index()])
             })
             .collect::<Vec<_>>()
             .join(" + ")
     };
-    let error = if !blocked.is_empty() {
-        Some(format!(
-            "Bloqueada ({}, {}): {} · {} celdas inválidas. No se coloca nada.",
-            blocked[0].0 .0,
-            blocked[0].0 .1,
-            blocked[0].1,
-            blocked.len()
-        ))
-    } else if insufficient {
-        Some("Materiales insuficientes para TODO el tramo. No se coloca nada.".into())
-    } else {
-        None
-    };
+    let error = s
+        .world
+        .validate_belt_route(g.intent(), g.mode)
+        .err()
+        .map(|e| match e {
+            BeltRouteError::TooLong => "Tramo demasiado largo; no se coloca nada.".into(),
+            BeltRouteError::Blocked { cell, .. } => format!(
+                "Bloqueada ({}, {}): {} · {} celdas inválidas. No se coloca nada.",
+                cell.0,
+                cell.1,
+                blocked[0].1,
+                blocked.len()
+            ),
+            BeltRouteError::Materials { .. } => {
+                "Materiales insuficientes para TODO el tramo. No se coloca nada.".into()
+            }
+        });
     BeltPlan {
         cells,
         blocked,
@@ -168,11 +148,47 @@ impl DesktopUi {
             self.construction_notice(s, "TRAMO NO COLOCADO", error, false);
             return;
         }
-        // Full preflight (including aggregate budget) before any synchronous core command.
-        // No frames/ticks between cells: terrain and budget cannot race this commit.
-        for &(x, y, d) in &plan.cells {
-            s.try_place_single(BuildKind::Belt, x, y, d, true);
+        if g.mode != s.build_mode || g.lan_guest != s.lan_client {
+            self.construction_notice(
+                s,
+                "TRAMO NO COLOCADO",
+                "Cambió la sesión o el modo; vuelve a revisar el tramo.".into(),
+                false,
+            );
+            return;
         }
+        if s.lan_client {
+            let ok = crate::native_lan::belt_routes::queue(s, g.intent(), g.mode);
+            let detail = if ok {
+                format!("Solicitud de {} cintas enviada; el anfitrión revisa el tramo completo antes de colocarlo.",plan.cells.len())
+            } else {
+                s.status.clone()
+            };
+            self.construction_notice(
+                s,
+                if ok {
+                    "TRAMO ENVIADO"
+                } else {
+                    "TRAMO NO ENVIADO"
+                },
+                detail,
+                ok,
+            );
+            return;
+        }
+        if let Err(e) = s.world.build_belt_route(g.intent(), g.mode) {
+            self.construction_notice(
+                s,
+                "TRAMO NO COLOCADO",
+                format!("No se aplicó el tramo: {e:?}"),
+                false,
+            );
+            return;
+        }
+        for &(x, y, _) in &plan.cells {
+            s.emit_build_fx(x, y, autofact_core::Footprint::ONE, false);
+        }
+        s.emit_sfx(1);
         self.construction_notice(
             s,
             "TRAMO COLOCADO",
@@ -191,7 +207,7 @@ impl DesktopUi {
         input: &mut FrameInput,
         keys: Keys,
     ) -> bool {
-        if s.lan_client {
+        if s.lan_client && s.remote_engineer.is_none() {
             self.construction.route = None;
             return false;
         }
@@ -200,7 +216,8 @@ impl DesktopUi {
             let over_ui = self
                 .hover
                 .is_none_or(|(x, y)| self.hits.iter().any(|h| h.rect.contains(x, y)));
-            let cancel = keys.escape
+            let cancel = g.lan_guest != s.lan_client
+                || keys.escape
                 || keys.inventory
                 || keys.map
                 || input.right_down
@@ -264,6 +281,7 @@ impl DesktopUi {
                         vertical_first: self.construction.vertical_first ^ keys.shift,
                         mode: s.build_mode,
                         viewport: self.physical_viewport,
+                        lan_guest: s.lan_client,
                     });
                     input.left_down = false;
                     input.left_pressed = false;
@@ -342,6 +360,7 @@ mod construction_tests {
             vertical_first: false,
             mode,
             viewport: (1100, 820),
+            lan_guest: false,
         }
     }
     #[test]
