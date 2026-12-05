@@ -104,3 +104,6 @@ sin salida de sonido solo verifica la degradación a silencio, no audio escuchad
 - [HUD y blur](HUD_GL_PROFILING.md): límites de CPU/GL y equivalencia exacta.
 - [Mundo 3D y presentación](WORLD_GL_PROFILING.md): seis fábricas congeladas,
   control sin consultas y ventanas nativas; no certificación de GPU física.
+
+- [Intervenciones de shader del mundo](WORLD_SHADER_INTERVENTIONS.md): materiales,
+  luces puntuales y PCF en tests, sin modos de calidad destructivos en el juego.

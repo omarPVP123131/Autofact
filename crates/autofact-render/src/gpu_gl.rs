@@ -10,6 +10,9 @@
 #[path = "gpu_blur.rs"]
 mod modal_blur;
 use crate::hud_profile as hp;
+#[cfg(all(test, unix, not(target_os = "macos")))]
+#[path = "gpu_world_diagnostic.rs"]
+mod world_diagnostic;
 #[path = "gpu_world_profile.rs"]
 mod wp;
 use crate::mesh3d::{MeshLibrary, SubMeshRange, FIRST_TRANSLUCENT_MESH, MESH_COUNT, VERT_FLOATS};
@@ -245,7 +248,14 @@ unsafe fn create_color_target(
 impl GlPipeline {
     unsafe fn new(gl: glow::Context) -> Result<Self, String> {
         let prog_shadow = compile_prog(&gl, SH_SHADOW_VERT, SH_SHADOW_FRAG)?;
-        let prog_mesh = compile_prog(&gl, SH_MESH_VERT, SH_MESH_FRAG)?;
+        // Destructive ablations exist only in Linux/Unix test binaries, never the game.
+        #[cfg(all(test, unix, not(target_os = "macos")))]
+        let diagnostic_source = world_diagnostic::from_env(SH_MESH_FRAG)?;
+        #[cfg(all(test, unix, not(target_os = "macos")))]
+        let mesh_source = diagnostic_source.as_str();
+        #[cfg(not(all(test, unix, not(target_os = "macos"))))]
+        let mesh_source = SH_MESH_FRAG;
+        let prog_mesh = compile_prog(&gl, SH_MESH_VERT, mesh_source)?;
         let prog_part = compile_prog(&gl, SH_PART_VERT, SH_PART_FRAG)?;
         let prog_blit = compile_prog(&gl, SH_FULLSCREEN_VERT, SH_BLIT_FRAG)?;
         let prog_hud = compile_prog(&gl, SH_FULLSCREEN_VERT, SH_HUD_FRAG)?;

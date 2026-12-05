@@ -13,6 +13,7 @@ import subprocess as sp
 ROOT=Path(__file__).resolve().parents[2]
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('output',type=Path)
+p.add_argument('--diagnostic',choices=['reference','materials_off','points_off','pcf_off'],default='reference',help='TEST ONLY destructive ablation; not an optimization or visual equivalence run')
 p.add_argument('--samples',type=int,default=48)
 p.add_argument('--no-queries',action='store_true',help='completed block wall-time without timer queries')
 a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
@@ -23,6 +24,7 @@ sp.run(cmd[:cmd.index('--')]+['--no-run'],cwd=ROOT,check=True)
 env=dict(os.environ,LIBGL_ALWAYS_SOFTWARE='1',AUTOFACT_DUMP_EGL='1',AUTOFACT_WORLD_AUDIT=str(out),AUTOFACT_WORLD_SAMPLES=str(a.samples),AUTOFACT_RENDER_PROFILE=str(out/'cpu-stages.csv'))
 for key in ['AUTOFACT_HUD_PROFILE','AUTOFACT_RENDER_PROFILE_SYNC','AUTOFACT_HUD_AUDIT','AUTOFACT_HUD_EQ_1080','AUTOFACT_R8_EQUIVALENCE','AUTOFACT_R9_HUD_EQUIVALENCE','AUTOFACT_R8_DEPTH_PREPASS','AUTOFACT_R8_PREPASS','AUTOFACT_AUDIT_SOURCE','AUTOFACT_WORLD_PROFILE']:
     env.pop(key,None)
+env['AUTOFACT_WORLD_DIAGNOSTIC']=a.diagnostic
 if not a.no_queries:env['AUTOFACT_WORLD_PROFILE']=str(out/'gl-stages.csv')
 with (out/'run.log').open('w')as log:sp.run(cmd,cwd=ROOT,env=env,stdout=log,stderr=sp.STDOUT,check=True)
 assert 'WORLD_GL_AUDIT_PASS cases=6' in (out/'run.log').read_text(),'EGL test did not execute'
@@ -33,8 +35,8 @@ frames=list(csv.DictReader((out/'cpu.csv').open()))
 blocks=list(csv.DictReader((out/'cases.csv').open()))
 gl=list(csv.DictReader((out/'gl-stages.csv').open()))if not a.no_queries else []
 assert len(blocks)==6 and len(frames)==6*a.samples
-result={'commit':sp.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'dirty':bool(sp.check_output(['git','status','--porcelain'],cwd=ROOT)),'queries_enabled':not a.no_queries,'cases':{},'source_sha256':{},'limits':['Frozen factory frames are not simulation throughput','Visible instance/light/particle counts recorded; total entities are not visible complexity','Ordered GL intervals include CPU idle and queue stalls; not isolated GPU busy time','Offscreen: no window/compositor/VSync/present measurement','Small sample p99 exploratory; queries and CPU CSV perturb execution']}
-for name in ['src/gpu_gl.rs','src/gpu_world_audit.rs','src/gpu_world_profile.rs','src/hud_profile.rs','shaders/mesh3d.frag.glsl']:
+result={'commit':sp.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'dirty':bool(sp.check_output(['git','status','--porcelain'],cwd=ROOT)),'queries_enabled':not a.no_queries,'diagnostic_mode':a.diagnostic,'reference_render':a.diagnostic=='reference','destructive_intervention':a.diagnostic!='reference','cases':{},'source_sha256':{},'limits':['Frozen factory frames are not simulation throughput','Visible instance/light/particle counts recorded; total entities are not visible complexity','Ordered GL intervals include CPU idle and queue stalls; not isolated GPU busy time','Offscreen: no window/compositor/VSync/present measurement','Small sample p99 exploratory; queries and CPU CSV perturb execution']}
+for name in ['src/gpu_gl.rs','src/gpu_world_audit.rs','src/gpu_world_profile.rs','src/gpu_world_diagnostic.rs','src/hud_profile.rs','shaders/mesh3d.frag.glsl']:
     result['source_sha256'][name]=hashlib.sha256((ROOT/'crates/autofact-render'/name).read_bytes()).hexdigest()
 for block in blocks:
     name=block['case'];rows=[r for r in frames if r['case']==name];assert len(rows)==a.samples
