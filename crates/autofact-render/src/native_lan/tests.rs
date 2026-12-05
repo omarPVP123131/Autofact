@@ -204,7 +204,15 @@ fn malformed_snapshot_never_replaces_replica() {
                 world: "garbage\n".into()
             }
         )
-        .is_err());
+        .is_ok());
+    let start = Instant::now();
+    loop {
+        if lan.poll_replica(&mut s).is_err() {
+            break;
+        }
+        assert!(start.elapsed() < Duration::from_secs(5));
+        thread::sleep(Duration::from_millis(1));
+    }
     assert_eq!(before, s.world.save_to_string());
 }
 #[test]

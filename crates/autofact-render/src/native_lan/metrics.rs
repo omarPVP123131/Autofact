@@ -14,6 +14,9 @@ pub(super) struct Metrics {
     pub resync: u64,
     pub serialize_us: u128,
     pub apply_us: u128,
+    pub handoff_us: u128,
+    pub parse_skipped: u64,
+    pub decode_queue_full: u64,
 }
 impl Default for Metrics {
     fn default() -> Self {
@@ -31,6 +34,9 @@ impl Default for Metrics {
             resync: 0,
             serialize_us: 0,
             apply_us: 0,
+            handoff_us: 0,
+            parse_skipped: 0,
+            decode_queue_full: 0,
         }
     }
 }
@@ -62,6 +68,6 @@ impl NativeLan {
     }
     pub fn metrics_json(&self) -> String {
         let m = &self.metrics;
-        format!("{{\"tx_bytes\":{},\"rx_bytes\":{},\"tx_bps\":{},\"rx_bps\":{},\"queue_full\":{},\"world_bytes\":{},\"full_bytes\":{},\"packet_bytes\":{},\"full\":{},\"delta\":{},\"resync\":{},\"serialize_us\":{},\"apply_us\":{}}}",m.traffic.tx,m.traffic.rx,m.tx_bps,m.rx_bps,m.traffic.full,m.world_bytes,m.full_bytes,m.sent_bytes,m.full,m.delta,m.resync,m.serialize_us,m.apply_us)
+        format!("{{\"tx_bytes\":{},\"rx_bytes\":{},\"tx_bps\":{},\"rx_bps\":{},\"queue_full\":{},\"world_bytes\":{},\"full_bytes\":{},\"packet_bytes\":{},\"full\":{},\"delta\":{},\"resync\":{},\"serialize_us\":{},\"apply_us\":{},\"handoff_us\":{},\"parse_skipped\":{},\"decode_queue_full\":{}}}",m.traffic.tx,m.traffic.rx,m.tx_bps,m.rx_bps,m.traffic.full,m.world_bytes,m.full_bytes,m.sent_bytes,m.full,m.delta,m.resync,m.serialize_us,m.apply_us,m.handoff_us,m.parse_skipped,m.decode_queue_full)
     }
 }

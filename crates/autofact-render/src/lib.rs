@@ -25,6 +25,8 @@ mod native_audio;
 mod native_focus;
 #[cfg(not(target_arch = "wasm32"))]
 mod native_lan;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod native_replica;
 #[cfg(feature = "gpu-window")]
 mod render_profile;
 mod session;

@@ -200,3 +200,25 @@ fn new_commands_reject_invalid_domains() {
         assert!(encode(&Packet::Request { seq: 1, command }).is_err());
     }
 }
+
+#[test]
+fn fast_snapshot_size_and_pose_validation_match_wire() {
+    assert_eq!(snapshot_size(0).unwrap(), 47);
+    assert_eq!(snapshot_size(MAX_FRAME - 47).unwrap(), MAX_FRAME);
+    assert!(snapshot_size(MAX_FRAME - 46).is_err());
+    assert!(snapshot_size(usize::MAX).is_err());
+    for x in [f32::NAN, f32::INFINITY, 100_000_001.] {
+        let p = Packet::Snapshot {
+            tick: 1,
+            host: Pose {
+                x,
+                ..Default::default()
+            },
+            guest: Pose::default(),
+            paused: false,
+            costs: false,
+            world: String::new(),
+        };
+        assert!(encode(&p).is_err());
+    }
+}

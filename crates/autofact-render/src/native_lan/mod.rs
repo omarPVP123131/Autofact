@@ -192,6 +192,11 @@ impl NativeLan {
                 }
             }
         }
+        if !self.hosting() && failure.is_none() {
+            if let Err(e) = self.poll_replica(s) {
+                failure = Some(e);
+            }
+        }
         if !self.ready && self.connected.elapsed() > Duration::from_secs(4) {
             failure = Some("Tiempo de conexión LAN agotado".into())
         }

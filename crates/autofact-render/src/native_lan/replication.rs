@@ -1,9 +1,10 @@
 //! Delta selected only when measured encoding saves >=20%; periodic/full recovery stays canonical.
 use super::*;
 pub(super) struct Replication {
-    pub base: Option<(u64, String)>,
+    pub base: Option<(u64, std::sync::Arc<str>)>,
     full_at: Instant,
-    waiting: bool,
+    pub(super) waiting: bool,
+    decoder: Option<crate::native_replica::Decoder>,
 }
 impl Default for Replication {
     fn default() -> Self {
@@ -11,6 +12,7 @@ impl Default for Replication {
             base: None,
             full_at: Instant::now(),
             waiting: false,
+            decoder: None,
         }
     }
 }
@@ -28,18 +30,9 @@ impl NativeLan {
         let guest = pose(self.guest.as_ref().ok_or("Falta ingeniero LAN")?);
         let paused = s.paused;
         let costs = s.build_mode == crate::BuildMode::Cost;
-        let full = Packet::Snapshot {
-            tick,
-            host,
-            guest,
-            paused,
-            costs,
-            world: world.clone(),
-        };
-        let full_size = autofact_net::protocol::encode(&full)?.len();
-        let mut packet = full;
+        let full_size = autofact_net::protocol::snapshot_size(world.len())?;
+        let mut chosen = None;
         let mut bytes = full_size;
-        let mut delta = false;
         if self.replication.full_at.elapsed() < Duration::from_secs(2) {
             if let Some((base_tick, old)) = &self.replication.base {
                 if let Some(patch) = autofact_net::delta::Patch::between(old, &world) {
@@ -55,13 +48,22 @@ impl NativeLan {
                     if let Ok(v) = autofact_net::protocol::encode(&p) {
                         if v.len() * 5 < full_size * 4 {
                             bytes = v.len();
-                            packet = p;
-                            delta = true;
+                            chosen = Some(p);
                         }
                     }
                 }
             }
         }
+        let delta = chosen.is_some();
+        let world: std::sync::Arc<str> = world.into();
+        let packet = chosen.unwrap_or_else(|| Packet::Snapshot {
+            tick,
+            host,
+            guest,
+            paused,
+            costs,
+            world: world.to_string(),
+        });
         self.metrics.serialize_us = started.elapsed().as_micros();
         self.metrics.world_bytes = world.len();
         self.metrics.full_bytes = full_size;
@@ -81,7 +83,7 @@ impl NativeLan {
     }
     pub(super) fn install_world(
         &mut self,
-        s: &mut Session,
+        _s: &mut Session,
         tick: u64,
         host: Pose,
         guest: Pose,
@@ -89,28 +91,59 @@ impl NativeLan {
         costs: bool,
         world: String,
     ) -> Result<(), String> {
-        let started = Instant::now();
-        s.world.load_from_str(&world)?;
+        let world: std::sync::Arc<str> = world.into();
         self.metrics.world_bytes = world.len();
-        self.metrics.apply_us = started.elapsed().as_micros();
-        self.replication.base = Some((tick, world));
+        self.replication.base = Some((tick, world.clone()));
+        let decoder = self
+            .replication
+            .decoder
+            .get_or_insert_with(crate::native_replica::Decoder::new);
+        if !decoder.submit(crate::native_replica::Frame {
+            tick,
+            host,
+            guest,
+            paused,
+            costs,
+            text: world,
+        }) {
+            self.metrics.decode_queue_full += 1;
+        }
+        Ok(())
+    }
+    pub(super) fn poll_replica(&mut self, s: &mut Session) -> Result<(), String> {
+        let Some(result) = self.replication.decoder.as_ref().and_then(|d| d.poll()) else {
+            return Ok(());
+        };
+        let prepared = result?;
+        let started = Instant::now();
+        let f = prepared.frame;
+        if f.tick <= self.tick {
+            return Ok(());
+        }
+        self.metrics.apply_us = prepared.parse_us;
+        if let Some(w) = prepared.world {
+            s.world = w;
+            s.bg_cache_key = None;
+        } else {
+            self.metrics.parse_skipped += 1;
+        }
+        self.tick = f.tick;
         self.replication.waiting = false;
-        self.tick = tick;
-        s.bg_cache_key = None;
-        s.paused = paused;
-        s.build_mode = if costs {
+        s.paused = f.paused;
+        s.build_mode = if f.costs {
             crate::BuildMode::Cost
         } else {
             crate::BuildMode::Sandbox
         };
         if s.remote_engineer.is_none() {
             s.cam
-                .center_on(guest.x, guest.y, s.cam.view_w, s.cam.view_h);
+                .center_on(f.guest.x, f.guest.y, s.cam.view_w, s.cam.view_h);
             s.cam_follow = true;
         }
-        install(s, guest);
-        self.motion.push(host);
+        install(s, f.guest);
+        self.motion.push(f.host);
         s.remote_engineer = self.motion.advance(0.).map(remote);
+        self.metrics.handoff_us = started.elapsed().as_micros();
         Ok(())
     }
     pub(super) fn receive_delta(

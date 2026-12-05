@@ -153,6 +153,14 @@ fn text(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u32).to_le_bytes());
     out.extend(s.as_bytes())
 }
+/// Snapshot wire header (tag + tick + 2 poses + flags + UTF-8 length).
+pub const SNAPSHOT_HEADER: usize = 47;
+pub fn snapshot_size(world_bytes: usize) -> Result<usize, String> {
+    world_bytes
+        .checked_add(SNAPSHOT_HEADER)
+        .filter(|n| *n <= MAX_FRAME)
+        .ok_or_else(|| "Fábrica supera límite LAN de 1 MiB".into())
+}
 pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
     let mut o = Vec::new();
     match p {
@@ -270,7 +278,28 @@ pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
     if o.len() > MAX_FRAME {
         return Err("Fábrica supera límite LAN de 1 MiB".into());
     }
-    decode(&o)?;
+    match p {
+        Packet::Snapshot { host, guest, .. } | Packet::Delta { host, guest, .. } => {
+            if [
+                host.x,
+                host.y,
+                host.angle,
+                host.phase,
+                guest.x,
+                guest.y,
+                guest.angle,
+                guest.phase,
+            ]
+            .into_iter()
+            .any(|v| !finite(v))
+            {
+                return Err("Flotante inválido".into());
+            }
+        }
+        _ => {
+            decode(&o)?;
+        }
+    }
     Ok(o)
 }
 pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
