@@ -36,7 +36,7 @@ pub(super) fn production_explanation(w: &World, id: EntityId) -> Option<String> 
         }
     }
     lines.extend(d.details);
-    if d.issue.is_none() && !d.manual_pause {
+    if d.issue.is_none() && !d.manual_pause && w.coal_generators.get(id).is_none() {
         lines.push("Lista según requisitos; no garantiza transferencia ni caudal. La pausa global detiene la simulación.".into());
     }
     Some(lines.join("\n"))

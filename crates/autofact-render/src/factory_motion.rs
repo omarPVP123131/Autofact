@@ -20,6 +20,15 @@ pub(crate) fn machine_state(w: &World, id: EntityId) -> MachineState {
     if w.disabled_entities.contains(&id) {
         return Disabled;
     }
+    if let Some(g) = crate::generator_status::inspect(w, id) {
+        use crate::generator_status::GeneratorState;
+        return match g.state {
+            GeneratorState::Paused => Disabled,
+            GeneratorState::Tripped => Power,
+            GeneratorState::NoFuel => Input,
+            _ => Ready,
+        };
+    }
     if !w.entity_can_operate(id) {
         return Power;
     }

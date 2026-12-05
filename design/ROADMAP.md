@@ -10,6 +10,7 @@
 - [x] Primeras ventanas nativas de inventario, catálogo, investigación y maquinaria, con iconos procedentes de la referencia.
 - [x] 52 pruebas Rust; replay nativo/WASM de ocho guardados idénticos byte a byte; OpenGL/EGL real y sombras opcionales 4096.
 - [x] Herramientas de captura de referencia y gate de píxeles estricto, actualmente **fallido**, no relajado para declarar éxito.
+- [x] Diagnóstico térmico: carbón/madera/brasa, espera de demanda, pausa y disyuntor; alertas e inspector nativos sin cambiar reglas. Alcance y pruebas: `docs/architecture/THERMAL_DIAGNOSIS.md`.
 - [ ] Igualdad visual y de todos los estados/interacciones de HUD, ventanas, radar y menús.
 - [ ] Audio, diagnósticos de archivos y auditoría de cámara/redimensionado/atajos.
 - [ ] Ejecutar y probar interactivamente Windows, Linux y macOS; workflow preparado, no equivale a plataformas certificadas.

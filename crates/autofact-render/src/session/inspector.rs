@@ -440,27 +440,26 @@ impl Session {
             let (cap, dem, tripped) = net
                 .map(|n| (n.capacity_mw, n.demand_mw, n.tripped))
                 .unwrap_or((0.0, 0.0, false));
-            let burning = cg.has_fuel() && !tripped && !self.world.disabled_entities.contains(&eid);
+            let status = crate::generator_status::inspect(&self.world, eid)?;
             return Some(MachineUiData {
                 title: "GENERADOR TERMICO 2x2".to_string(),
                 coords: format!("[{}, {}] · {}", anchor.x, anchor.y, dir_es(cg.dir)),
-                state_badge: if tripped {
-                    "DISYUNTOR!".to_string()
-                } else if burning {
-                    "15.0 MW".to_string()
-                } else {
-                    "SIN CARBON".to_string()
-                },
-                state_col: if tripped {
-                    0xFF525E
-                } else if burning {
-                    0x35F29B
-                } else {
-                    0xF5B841
+                state_badge: status.state.label().to_string(),
+                state_col: match status.state {
+                    crate::generator_status::GeneratorState::Paused => 0x7B828C,
+                    crate::generator_status::GeneratorState::Tripped => 0xFF525E,
+                    _ if status.state.is_alarm() => 0xF5B841,
+                    _ => 0x35F29B,
                 },
                 progress: cg.burn_progress(COAL_GEN_BURN_TIME),
-                detail_a: format!("Tolva Carbon: {}/{} (15 C/min)", cg.coal, COAL_GEN_MAX_COAL),
-                detail_b: format!("Red conectada: {:.1} / {:.1} MW", dem, cap),
+                detail_a: format!(
+                    "Carbon {}/{} · Madera {}/{}",
+                    cg.coal, COAL_GEN_MAX_COAL, cg.wood, COAL_GEN_MAX_WOOD
+                ),
+                detail_b: format!(
+                    "Red: {:.1} / {:.1} MW · brasa {:.1}s",
+                    dem, cap, cg.burn_timer
+                ),
                 control: MachineControlKind::PowerNode {
                     tripped,
                     is_coal_gen: true,

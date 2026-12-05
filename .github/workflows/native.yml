@@ -44,6 +44,8 @@ jobs:
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_desktop.py
       - name: Current construction and belt OS-input regression
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_route_order.py
+      - name: Production and thermal-source diagnosis with real OS input
+        run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_diagnosis.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -59,6 +61,7 @@ jobs:
             vendor/minifb/LICENSE*
             pruebas-nativas/
             pruebas-alpha13/
+            pruebas-alpha11/diagnostico-linux/
       - uses: actions/upload-artifact@v4
         with:
           name: replay-linux

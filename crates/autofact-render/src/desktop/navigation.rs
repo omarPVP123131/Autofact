@@ -559,7 +559,20 @@ impl DesktopUi {
             }
             let manual = s.world.disabled_entities.contains(&id);
             let (symbol, label) = if s.paused && d.issue.is_none() && !manual {
-                ("II", "Pausa global; requisitos listos")
+                ("II", "Pausa global; simulación detenida")
+            } else if let Some(g) = crate::generator_status::inspect(&s.world, id) {
+                use crate::generator_status::GeneratorState;
+                (
+                    match g.state {
+                        GeneratorState::Paused => "II",
+                        GeneratorState::Tripped => "E!",
+                        GeneratorState::NoFuel => "IN",
+                        GeneratorState::Burning => "BR",
+                        GeneratorState::WaitingDemand => "ESP",
+                        _ => "DIS",
+                    },
+                    g.state.label(),
+                )
             } else {
                 production_badge(d.issue, manual)
             };

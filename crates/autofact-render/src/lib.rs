@@ -15,6 +15,7 @@ mod controls;
 pub mod desktop_ui;
 mod draw;
 mod factory_motion;
+mod generator_status;
 #[cfg(feature = "gpu-window")]
 pub mod gpu_gl;
 mod hud;

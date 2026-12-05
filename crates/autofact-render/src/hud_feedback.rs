@@ -32,6 +32,15 @@ fn state(label: &'static str, hint: &'static str, issue: Option<IssueKind>) -> C
     Condition { label, hint, issue }
 }
 pub fn condition(w: &World, id: EntityId) -> Option<Condition> {
+    if let Some(g) = crate::generator_status::inspect(w, id) {
+        use crate::generator_status::GeneratorState;
+        let issue = match g.state {
+            GeneratorState::Tripped => Some(IssueKind::Power),
+            GeneratorState::NoFuel => Some(IssueKind::Input),
+            _ => None,
+        };
+        return Some(state(g.state.label(), g.state.hint(), issue));
+    }
     let production = w.miners.get(id).is_some()
         || w.smelters.get(id).is_some()
         || w.assemblers.get(id).is_some()

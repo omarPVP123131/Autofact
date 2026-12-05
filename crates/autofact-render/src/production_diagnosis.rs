@@ -34,6 +34,10 @@ pub fn inspect(w: &World, id: EntityId) -> Option<ProductionDiagnosis> {
         output: None,
         details: vec![],
     };
+    if let Some(g) = crate::generator_status::inspect(w, id) {
+        d.details = g.details(w);
+        return Some(d);
+    }
     if d.manual_pause {
         d.details.push(
             "Pausada por ti: reactiva la máquina. Los requisitos siguientes siguen pendientes."
