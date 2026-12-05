@@ -4,18 +4,13 @@ use super::*;
 impl DesktopUi {
     /// Returns true when the UI owns the pointer. Modals still advance simulation,
     /// but NEVER leak a pressed/released mouse, movement or laser into the world.
-    pub fn input(&mut self, s: &mut Session, input: &mut FrameInput, keys: Keys) -> bool {
+    pub(super) fn route_input(
+        &mut self,
+        s: &mut Session,
+        input: &mut FrameInput,
+        keys: Keys,
+    ) -> bool {
         self.hover = input.mouse_pos.map(|(x, y)| self.ui_pointer(x, y));
-        if self.suppress_pointer {
-            if !input.left_down && !input.right_down {
-                self.suppress_pointer = false;
-            } else {
-                input.left_down = false;
-                input.left_pressed = false;
-                input.right_down = false;
-                input.laser_held = false;
-            }
-        }
         if self.lifecycle_open() {
             self.lifecycle_input(s, input, keys);
             return true;
@@ -40,6 +35,16 @@ impl DesktopUi {
             self.request_replace(s, Choice::New);
             *input = FrameInput::default();
             return true;
+        }
+        // T remains a UI toggle for research, never a world command behind another panel.
+        if input.tech_tree_pressed
+            && !self.inventory
+            && !self.settings
+            && !self.system
+            && (s.selected_cell.is_none() || is_research(s))
+        {
+            self.dispatch(s, Action::Command(29));
+            input.tech_tree_pressed = false;
         }
         if keys.inventory {
             self.dispatch(s, Action::Inventory);
@@ -165,6 +170,8 @@ impl DesktopUi {
             input.right_down = false;
             input.scroll_y = 0.0;
             input.laser_held = false;
+            input.orbit_yaw_delta = 0.;
+            input.orbit_pitch_delta = 0.;
         }
         if was_modal && input.pipette_pressed {
             self.dispatch(s, Action::Command(3));
@@ -186,3 +193,7 @@ impl DesktopUi {
         owns
     }
 }
+
+#[cfg(test)]
+#[path = "tests/input_boundary_tests.rs"]
+mod input_boundary_tests;

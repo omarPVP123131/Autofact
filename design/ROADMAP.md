@@ -12,6 +12,7 @@
 - [x] Herramientas de captura de referencia y gate de píxeles estricto, actualmente **fallido**, no relajado para declarar éxito.
 - [x] Diagnóstico térmico: carbón/madera/brasa, espera de demanda, pausa y disyuntor; alertas e inspector nativos sin cambiar reglas. Alcance y pruebas: `docs/architecture/THERMAL_DIAGNOSIS.md`.
 - [ ] Igualdad visual y de todos los estados/interacciones de HUD, ventanas, radar y menús.
+- [x] Primera corrección de frontera de entrada nativa: atajos tras paneles, captura de gestos y hit-test durante resize; véase `docs/architecture/NATIVE_INPUT_BOUNDARY.md`. No cierra la auditoría general de cámara/atajos.
 - [ ] Audio, diagnósticos de archivos y auditoría de cámara/redimensionado/atajos.
 - [ ] Ejecutar y probar interactivamente Windows, Linux y macOS; workflow preparado, no equivale a plataformas certificadas.
 - [ ] Empaquetado de distribución y rendimiento en hardware real.

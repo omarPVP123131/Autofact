@@ -1147,13 +1147,6 @@ pub fn run_world_gpu(
         let left_pressed = left_raw && !prev_left_down;
         prev_left_down = left_raw;
 
-        if !pipe.native_ui.modal(&session) && window.is_key_pressed(Key::P, KeyRepeat::No) {
-            session.focus_escape_pod(vw, vh);
-        }
-        if !pipe.native_ui.modal(&session) && window.is_key_pressed(Key::Home, KeyRepeat::No) {
-            session.reset_camera_3d(vw, vh);
-        }
-
         let pipette_pressed = window.is_key_pressed(Key::Q, KeyRepeat::No) || mid_click_pipette;
         let tool_hotkey = if window.is_key_pressed(Key::Key1, KeyRepeat::No) {
             Some(1)
@@ -1233,6 +1226,7 @@ pub fn run_world_gpu(
         let (text, text_len) = text_input.take();
         let ui_keys = crate::desktop_ui::Keys {
             inventory: window.is_key_pressed(Key::I, KeyRepeat::No),
+            orbit_drag: mid_down,
             map: window.is_key_pressed(Key::F4, KeyRepeat::No),
             character: None,
             text,
@@ -1249,7 +1243,18 @@ pub fn run_world_gpu(
         unsafe {
             pipe.profile.begin(&pipe.gl);
         }
-        pipe.native_ui.input(&mut session, &mut input, ui_keys);
+        let ui_owned = pipe
+            .native_ui
+            .input_at_viewport(&mut session, &mut input, ui_keys, vw, vh);
+        // Route first: I/F4/Escape and resize may claim this very frame.
+        if !ui_owned {
+            if window.is_key_pressed(Key::P, KeyRepeat::No) {
+                session.focus_escape_pod(vw, vh);
+            }
+            if window.is_key_pressed(Key::Home, KeyRepeat::No) {
+                session.reset_camera_3d(vw, vh);
+            }
+        }
         pipe.native_ui
             .update_native(&mut session, raw_dt, vw, vh, &input, &mut storage);
 

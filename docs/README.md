@@ -7,6 +7,7 @@
 - [Segunda extracción: frame, overlays y guardados](architecture/FRAME_AND_SAVE_REFACTOR.md)
 - [Auditoría de estructura y deuda restante](architecture/REPOSITORY_AUDIT.md)
 - [Diagnóstico de generadores térmicos](architecture/THERMAL_DIAGNOSIS.md)
+- [Frontera de entrada nativa: UI, cámara y resize](architecture/NATIVE_INPUT_BOUNDARY.md)
 - [Pruebas y pilotos](testing/README.md)
 - [Herramientas de desarrollo](development/TOOLS.md)
 - [GitHub y respaldo real de Git](development/GITHUB.md)

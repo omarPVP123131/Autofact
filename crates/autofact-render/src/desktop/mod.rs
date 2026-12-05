@@ -27,6 +27,7 @@ use map::*;
 mod accessibility;
 mod qa;
 use accessibility::*;
+mod input_boundary;
 mod text_input;
 #[cfg(feature = "window")]
 pub(crate) use text_input::NativeTextInput;
@@ -183,6 +184,8 @@ pub struct Hit {
 #[derive(Clone, Copy, Default)]
 pub struct Keys {
     pub inventory: bool,
+    /// Physical middle/Alt drag; capture survives until all pointer buttons release.
+    pub orbit_drag: bool,
     pub map: bool,
     pub character: Option<char>,
     pub text: [char; 32],

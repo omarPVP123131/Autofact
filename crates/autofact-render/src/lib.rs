@@ -511,11 +511,12 @@ pub fn run_world_cpu(
             Key::Key0,
         ];
         let (text, text_len) = text_input.take();
-        native_ui.input(
+        native_ui.input_at_viewport(
             &mut session,
             &mut input,
             desktop_ui::Keys {
                 inventory: window.is_key_pressed(Key::I, KeyRepeat::No),
+                orbit_drag: false,
                 map: window.is_key_pressed(Key::F4, KeyRepeat::No),
                 character: None,
                 text,
@@ -529,6 +530,8 @@ pub fn run_world_cpu(
                     .iter()
                     .position(|&k| window.is_key_pressed(k, KeyRepeat::No)),
             },
+            width,
+            height,
         );
         native_ui.update_native(&mut session, raw_dt, width, height, &input, &mut storage);
         session.render(&mut buffer, width, height, sprites, palette);
