@@ -30,6 +30,9 @@ class ReleaseTests(unittest.TestCase):
                 self.assertIn('Autofact/licenses/LICENSE-MIT',data);self.assertIn('Autofact/licenses/LICENSE-APACHE',data)
                 self.assertTrue(all('.git/'not in n and 'autofact.map'not in n for n in data))
                 self.assertFalse(m['notarized']);self.assertFalse(m['signed_by_developer'])
+                first_hash=release.digest(p)
+                with patch.object(pack.subprocess,'run'):
+                    self.assertEqual(release.digest(pack.package(binary,platform,SHA,tmp/'repeat')),first_hash)
             files=release.prepare(tmp/'packages',SHA)
             self.assertEqual(len(files),6)
             for line in (tmp/'packages'/'SHA256SUMS').read_text().splitlines():
