@@ -59,7 +59,7 @@ for case in ['ref-A','opt-A','opt-B','ref-B']:
                     stages['frame_total_ms']=stats([sum(float(v) for k,v in r.items() if k.endswith('_ms')) for r in rows])
                     cases[modal]={'row_start':start,'row_end':end,'rows':len(rows),'initial':first,'finish':last,'stages':stages}
                     pilot.shot(dest/(modal+'.png'))
-                pilot.key('Escape');pilot.exit_click('Lifecycle(RequestExit)',proc)
+                pilot.key('Escape');pilot.click('System');pilot.exit_click('Lifecycle(RequestExit)',proc)
                 if proc.poll() is None:
                     pilot.wait(lambda s:any(h['action']=='Lifecycle(DiscardExit)' for h in s['hits']))
                     pilot.exit_click('Lifecycle(DiscardExit)',proc)
