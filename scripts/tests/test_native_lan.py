@@ -44,7 +44,7 @@ def close(p,game):
 with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
     tmp=Path(tmp);games=[];pilots=[];logs=[]
     try:
-        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 6 4 E auto none 60 0 0 0 0\nPOD_CARGO 0 0 20\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
+        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 6 4 E auto none 60 0 0 0 0\nPOD_CARGO 0 0 20 0 0 0 3\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
             env=dict(os.environ,AUTOFACT_DATA_DIR=str(tmp/name/'data'),AUTOFACT_QA_DIR=str(tmp/name/'qa'),LIBGL_ALWAYS_SOFTWARE='1')
             f=tmp/(name+'.map');f.write_text(fixture)
             sp.run([str(BIN),'--import-legacy',str(f)],env=env,check=True,capture_output=True)
@@ -105,6 +105,19 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         host.wait(lambda s:s['shared_inventory']==guest.state()['shared_inventory'])
         check('guest_cancel_refunds_shared_materials_once',guest.state()['shared_inventory']['backpack']==before_bag)
         guest.key('Escape')
+        guest.key('t');guest.wait(lambda s:any(h['action']=='Research(0)' and h['enabled'] for h in s['hits']))
+        guest.click('Research(0)');reveal(guest,'StartResearch');guest.click('StartResearch')
+        guest.wait(lambda s:s['shared_research']['active']==0)
+        host.wait(lambda s:s['shared_research']==guest.state()['shared_research'])
+        check('guest_research_project_authoritative',True)
+        reveal(guest,'Command(27)',up=True);guest.click('Command(27)')
+        guest.wait(lambda s:s['shared_research']['pod_modules']==3)
+        host.wait(lambda s:s['shared_research']==guest.state()['shared_research'])
+        check('guest_loads_research_modules_without_local_tick',guest.state()['shared_research']['progress']==[0,0,0,0] and host.state()['paused'])
+        reveal(guest,'Command(35)');guest.click('Command(35)');guest.wait(lambda s:s['shared_research']['active'] is None)
+        check('guest_can_stop_project_without_losing_loaded_modules',guest.state()['shared_research']['pod_modules']==3)
+        check('ready_state_after_canonical_publication',guest.state()['lan_sync_state']=='Listo')
+        guest.shot(OUT/'guest-research.png');guest.key('Escape')
         guest.key('F5');check('guest_cannot_overwrite_local_slot',guest_save.read_bytes()==save_bytes)
         guest.shot(OUT/'guest-coop.png');host.shot(OUT/'host-coop.png')
         guest.click('System');guest.click('LanLeave');guest.wait(lambda s:not s['lan_client'])

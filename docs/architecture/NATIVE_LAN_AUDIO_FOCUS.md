@@ -65,7 +65,7 @@ medida incluye cola e hilo de aplicación, no es latencia de red pura ni unilate
 
 ## Presupuestos de red v3
 
-- TCP con prefijo `u32` LE y payload de hasta 1 MiB; Hello exige versión 3.
+- TCP con prefijo `u32` LE y payload de hasta 1 MiB; Hello exige versión 4.
 - Canales de ocho paquetes por sentido, máximo dieciséis paquetes de aplicación
   por frame y lecturas/escrituras no bloqueantes en un worker cancelable.
 - Buffer de recepción limitado a dos tramas máximas más prefijos; permite que
@@ -181,3 +181,12 @@ Son tamaños de mensajes de esa muestra, sin prefijo de cuatro bytes, snapshots
 periódicos, otras acciones ni cabeceras de red. No representan bytes/s reales,
 una fábrica produciendo, FPS o una prueba física. Los contadores TCP en Sistema
 permiten medir la conexión efectiva; los tiempos varían por máquina/carga.
+
+
+## Evolución v4 por fases
+
+El comportamiento vigente del parser invitado, los plazos/estados de recuperación,
+la entrega de Error antes de EOF y los comandos dirigidos de investigación y
+operación están descritos en [LAN_PHASES.md](LAN_PHASES.md). Las secciones v3
+anteriores documentan el punto de partida; el guardado sigue siendo v11. No se
+mueve simulación autoritativa a trabajadores ni se ejecutan ticks invitados.

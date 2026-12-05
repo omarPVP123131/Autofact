@@ -1,6 +1,6 @@
 //! Strict framing payloads. Decode validates sizes, enums, floats and trailing bytes.
 use crate::Setting;
-pub const VERSION: u16 = 3;
+pub const VERSION: u16 = 4;
 pub const MAX_FRAME: usize = 1024 * 1024;
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Pose {
@@ -31,6 +31,19 @@ pub enum Command {
         deposit: bool,
     },
     ClaimCargo,
+    Research {
+        kind: u8,
+        x: i32,
+        y: i32,
+        expected: u8,
+        tech: u8,
+    },
+    Machine {
+        operation: u8,
+        kind: u8,
+        x: i32,
+        y: i32,
+    },
     Demolish {
         x: i32,
         y: i32,
@@ -226,6 +239,27 @@ pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
                     o.extend(y.to_le_bytes());
                 }
                 Command::ClaimCargo => o.push(7),
+                Command::Research {
+                    kind,
+                    x,
+                    y,
+                    expected,
+                    tech,
+                } => {
+                    o.extend([8, *kind, *expected, *tech]);
+                    o.extend(x.to_le_bytes());
+                    o.extend(y.to_le_bytes());
+                }
+                Command::Machine {
+                    operation,
+                    kind,
+                    x,
+                    y,
+                } => {
+                    o.extend([9, *operation, *kind]);
+                    o.extend(x.to_le_bytes());
+                    o.extend(y.to_le_bytes());
+                }
                 Command::Build { kind, x, y, dir } => {
                     o.extend([1, *kind, *dir]);
                     o.extend(x.to_le_bytes());
@@ -388,6 +422,38 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
                     }
                 }
                 7 => Command::ClaimCargo,
+                8 => {
+                    let kind = r.u8()?;
+                    let expected = r.u8()?;
+                    let tech = r.u8()?;
+                    if ![0, 9].contains(&kind)
+                        || ![expected, tech].into_iter().all(|v| v < 4 || v == 255)
+                    {
+                        return Err("Proyecto LAN inválido".into());
+                    }
+                    Command::Research {
+                        kind,
+                        x: r.i32()?,
+                        y: r.i32()?,
+                        expected,
+                        tech,
+                    }
+                }
+                9 => {
+                    let operation = r.u8()?;
+                    let kind = r.u8()?;
+                    if !(1..=4).contains(&operation)
+                        || !(kind == 0 || (1..=11).contains(&kind) || kind == 14)
+                    {
+                        return Err("Operación LAN inválida".into());
+                    }
+                    Command::Machine {
+                        operation,
+                        kind,
+                        x: r.i32()?,
+                        y: r.i32()?,
+                    }
+                }
                 _ => return Err("Comando desconocido".into()),
             };
             Packet::Request { seq, command }

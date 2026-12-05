@@ -29,7 +29,7 @@ def package(binary,platform,sha,output):
             shutil.copy2(ROOT/name,root/Path(name).name)
         metadata=dict(commit=sha,platform=platform,binary_sha256=hashlib.sha256(executable.read_bytes()).hexdigest(),channel='development',signed_by_developer=False,notarized=False)
         (root/'BUILD.json').write_text(json.dumps(metadata,indent=2)+'\n')
-        (root/'LEEME.txt').write_text('Autofact · compilación de desarrollo\nCommit: '+sha+'\nConsulta AUTOMATIC_RELEASES.md para ejecución y advertencias.\nNo certificado para hardware físico; sin firma de editor/Developer ID ni notarización.\nLAN v3: usar el mismo commit en los dos jugadores. No abrir puertos a Internet.\nGuardados no incluidos. No modifica el firewall.\n',encoding='utf-8')
+        (root/'LEEME.txt').write_text('Autofact · compilación de desarrollo\nCommit: '+sha+'\nConsulta AUTOMATIC_RELEASES.md para ejecución y advertencias.\nNo certificado para hardware físico; sin firma de editor/Developer ID ni notarización.\nLAN v4: usar el mismo commit en los dos jugadores. No abrir puertos a Internet.\nGuardados no incluidos. No modifica el firewall.\n',encoding='utf-8')
         name=f'Autofact-{platform}-{sha}'
         if platform.startswith('linux'):
             dest=output/(name+'.tar.gz')

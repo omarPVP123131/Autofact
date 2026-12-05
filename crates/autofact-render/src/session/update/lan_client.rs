@@ -39,11 +39,19 @@ impl Session {
         safe.new_starter_pressed = false;
         safe.toggle_pause_pressed = false;
         self.update_tool_commands(w, h, &safe);
+        if input.tech_tree_pressed {
+            self.toggle_tech_tree_ui();
+        }
+        if input.reset_fuse_pressed {
+            crate::native_lan::cooperation::machine(self, crate::native_lan::cooperation::FUSE);
+        }
         if input.collect_pressed {
             crate::native_lan::inventory::selected(self, false);
         }
         if input.cycle_filter_pressed {
-            crate::native_lan::configuration::cycle(self);
+            if !crate::native_lan::cooperation::cycle(self) {
+                crate::native_lan::configuration::cycle(self);
+            }
         }
         if input.rotate_pressed {
             self.lan_rotate();

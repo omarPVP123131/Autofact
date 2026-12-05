@@ -2,6 +2,7 @@
 mod authority;
 mod client;
 pub(crate) mod configuration;
+pub(crate) mod cooperation;
 mod interpolation;
 pub(crate) mod inventory;
 mod metrics;
@@ -298,6 +299,8 @@ mod tests;
 
 #[cfg(test)]
 mod configuration_tests;
+#[cfg(test)]
+mod cooperation_tests;
 #[cfg(test)]
 mod disruption_tests;
 #[cfg(test)]

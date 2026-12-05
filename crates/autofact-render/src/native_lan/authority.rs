@@ -127,6 +127,7 @@ pub(super) fn apply_command(s: &mut Session, c: Command) -> bool {
         }
         Command::Demolish { x, y } => s.world.demolish_at(x, y, s.build_mode).is_some(),
         Command::Configure { .. } => super::configuration::apply(s, c),
+        Command::Research { .. } | Command::Machine { .. } => super::cooperation::apply(s, c),
         _ => super::inventory::apply(s, c),
     }
 }

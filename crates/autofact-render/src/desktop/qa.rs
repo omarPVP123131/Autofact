@@ -387,6 +387,8 @@ impl DesktopUi {
         );
 
         let tail = text.rfind('}').unwrap();
+        text.insert_str(tail,&format!(",\"shared_research\":{{\"active\":{},\"pod_modules\":{},\"progress\":{:?},\"unlocked_mask\":{}}}",s.world.research.active_tech.map(|t|(t as u8).to_string()).unwrap_or("null".into()),s.world.pod_lab.modules,s.world.research.progress,s.world.research.unlocked_mask));
+        let tail = text.rfind('}').unwrap();
         text.insert_str(
             tail,
             &format!(",\"lan_sync_state\":{}", qa_json(self.lan.sync_state())),

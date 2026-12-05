@@ -222,3 +222,107 @@ fn fast_snapshot_size_and_pose_validation_match_wire() {
         assert!(encode(&p).is_err());
     }
 }
+
+#[test]
+fn research_and_machine_wire_domains_roundtrip_and_truncate_strictly() {
+    for command in [
+        Command::Research {
+            kind: 0,
+            x: -4,
+            y: 8,
+            expected: 255,
+            tech: 0,
+        },
+        Command::Research {
+            kind: 9,
+            x: 10,
+            y: 10,
+            expected: 1,
+            tech: 255,
+        },
+        Command::Machine {
+            operation: 1,
+            kind: 0,
+            x: -4,
+            y: 8,
+        },
+        Command::Machine {
+            operation: 2,
+            kind: 7,
+            x: 10,
+            y: 10,
+        },
+        Command::Machine {
+            operation: 3,
+            kind: 11,
+            x: 20,
+            y: 20,
+        },
+        Command::Machine {
+            operation: 4,
+            kind: 10,
+            x: 30,
+            y: 30,
+        },
+    ] {
+        let p = Packet::Request { seq: 1, command };
+        let b = encode(&p).unwrap();
+        assert_eq!(decode(&b).unwrap(), p);
+        for n in 0..b.len() {
+            assert!(decode(&b[..n]).is_err());
+        }
+        let mut extra = b;
+        extra.push(0);
+        assert!(decode(&extra).is_err());
+    }
+    for v in 0..=255 {
+        assert_eq!(
+            encode(&Packet::Request {
+                seq: 1,
+                command: Command::Research {
+                    kind: 0,
+                    x: -4,
+                    y: 8,
+                    expected: 255,
+                    tech: v
+                }
+            })
+            .is_ok(),
+            v < 4 || v == 255
+        );
+        assert_eq!(
+            encode(&Packet::Request {
+                seq: 1,
+                command: Command::Machine {
+                    operation: v,
+                    kind: 7,
+                    x: 0,
+                    y: 0
+                }
+            })
+            .is_ok(),
+            (1..=4).contains(&v)
+        );
+    }
+    assert!(encode(&Packet::Request {
+        seq: 1,
+        command: Command::Research {
+            kind: 7,
+            x: 0,
+            y: 0,
+            expected: 255,
+            tech: 0
+        }
+    })
+    .is_err());
+    assert!(encode(&Packet::Request {
+        seq: 1,
+        command: Command::Machine {
+            operation: 1,
+            kind: 255,
+            x: 0,
+            y: 0
+        }
+    })
+    .is_err());
+}

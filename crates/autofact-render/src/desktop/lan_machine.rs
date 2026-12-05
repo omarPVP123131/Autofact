@@ -5,6 +5,43 @@ use autofact_net::Setting;
 impl DesktopUi {
     pub(super) fn lan_machine_action(&mut self, s: &mut Session, a: Action) -> bool {
         let setting = match a {
+            Action::Research(t) => {
+                if t < 4 {
+                    self.research_choice = Some(t);
+                }
+                return true;
+            }
+            Action::StartResearch => {
+                if let Some(t) = self.research_choice {
+                    crate::native_lan::cooperation::research(s, t);
+                }
+                return true;
+            }
+            Action::Command(35) => {
+                crate::native_lan::cooperation::research(s, 255);
+                return true;
+            }
+            Action::Command(27) => {
+                crate::native_lan::cooperation::machine(s, crate::native_lan::cooperation::MODULES);
+                return true;
+            }
+            Action::Command(28) => {
+                crate::native_lan::cooperation::machine(s, crate::native_lan::cooperation::UPGRADE);
+                return true;
+            }
+            Action::Command(32) => {
+                crate::native_lan::cooperation::machine(s, crate::native_lan::cooperation::FUEL);
+                return true;
+            }
+            Action::Command(31) => {
+                crate::native_lan::cooperation::machine(s, crate::native_lan::cooperation::FUSE);
+                return true;
+            }
+            Action::Command(29) => {
+                s.toggle_tech_tree_ui();
+                return true;
+            }
+
             Action::Craft(recipe) => {
                 crate::native_lan::inventory::enqueue(s, autofact_net::Command::Craft { recipe });
                 return true;
@@ -52,7 +89,9 @@ impl DesktopUi {
                 return true;
             }
             Action::Command(9) => {
-                cycle(s);
+                if !crate::native_lan::cooperation::cycle(s) {
+                    cycle(s);
+                }
                 return true;
             }
             Action::Direction(d) if d < 4 => Some((Setting::Direction, (d + 1) % 4)), // UI E,S,W,N -> wire N,E,S,W
@@ -129,7 +168,6 @@ mod tests {
         for a in [
             Action::StartResearch,
             Action::Command(22),
-            Action::Command(31),
             Action::PasteConfiguration,
         ] {
             ui.dispatch(&mut s, a);
@@ -196,5 +234,34 @@ mod backpack_tests {
         }
         assert_eq!(s.lan_commands.len(), 8);
         assert_eq!(s.world.save_to_string(), before);
+    }
+}
+
+#[cfg(test)]
+mod cooperation_ui_tests {
+    use super::*;
+    #[test]
+    fn research_and_machine_controls_are_requests_not_replica_mutations() {
+        let mut s = Session::new(crate::World::new(), crate::HudConfig::immersive(), 800, 600);
+        s.lan_client = true;
+        s.remote_engineer = Some([0.; 4]);
+        s.selected_cell = Some((-3, 9));
+        let before = s.world.save_to_string();
+        let mut ui = DesktopUi::default();
+        for a in [
+            Action::Research(0),
+            Action::StartResearch,
+            Action::Command(27),
+            Action::Command(35),
+            Action::Command(31),
+        ] {
+            ui.dispatch(&mut s, a);
+        }
+        assert_eq!(s.lan_commands.len(), 4);
+        assert_eq!(s.world.save_to_string(), before);
+        s.lan_commands.clear();
+        s.remote_engineer = None;
+        ui.dispatch(&mut s, Action::StartResearch);
+        assert!(s.lan_commands.is_empty());
     }
 }

@@ -117,8 +117,8 @@ mod tests {
         );
         for b in [
             b"AUTOFACT-LAN 1 45835".as_slice(),
-            b"AUTOFACT-LAN 3 0",
-            b"AUTOFACT-LAN 3 45835 injected",
+            b"AUTOFACT-LAN 4 0",
+            b"AUTOFACT-LAN 4 45835 injected",
         ] {
             assert!(parse(b, a).is_none())
         }

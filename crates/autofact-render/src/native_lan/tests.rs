@@ -27,6 +27,7 @@ fn two_process_authoritative_coop_contract() {
         let dir = std::path::PathBuf::from(dir);
         let mut s = session();
         s.paused = true;
+        s.world.backpack.add(crate::ItemType::Circuit, 3);
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         listener.set_nonblocking(true).unwrap();
         let addr = listener.local_addr().unwrap();
@@ -150,6 +151,24 @@ fn two_process_authoritative_coop_contract() {
         }
         wait(&mut lan, &mut s, |_, s| s.player_x > before + 2.);
         assert_eq!(s.remote_engineer.unwrap()[0], 368.);
+        s.lan_commands.push(Command::Research {
+            kind: 0,
+            x: -4,
+            y: 8,
+            expected: 255,
+            tech: 0,
+        });
+        wait(&mut lan, &mut s, |_, s| {
+            s.world.research.active_tech == Some(autofact_core::TechId::ModularLabs)
+        });
+        s.lan_commands.push(Command::Machine {
+            operation: 1,
+            kind: 0,
+            x: -4,
+            y: 8,
+        });
+        wait(&mut lan, &mut s, |_, s| s.world.pod_lab.modules == 3);
+        assert_eq!(s.world.research.progress[0], 0);
         std::fs::write(dir.join("done"), b"done").unwrap();
         let start = Instant::now();
         while !dir.join("host-final").exists() {

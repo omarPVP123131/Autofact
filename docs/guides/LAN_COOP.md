@@ -2,7 +2,7 @@
 
 ## Jugar
 
-El protocolo actual es **LAN v3**, incompatible con v1/v2. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
+El protocolo actual es **LAN v4**, incompatible con v1/v2/v3. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
 No se necesitan cuenta, servidor externo, navegador ni servicios de Internet.
 El transporte de este MVP es IPv4, sin cifrado ni autenticación: **no abrir los
 puertos al exterior ni reenviarlos en el router**. No usarlo en una red pública.
@@ -22,7 +22,9 @@ puertos al exterior ni reenviarlos en el router**. No usarlo en una red pública
    sesión local actual, incluso si la modificaste entre intentos. El endpoint solo
    vive en memoria; no hay credenciales ni identidad de ingeniero persistente.
 
-Sistema muestra el endpoint, conexión/espera y número de ingenieros. El invitado
+Sistema distingue **Conectando → Recuperando mundo → Listo**, junto al endpoint y
+número de ingenieros. El RTT no oculta ese estado. Mientras se recupera la base,
+las acciones se suspenden; un handshake no basta para estar listo. El invitado
 muestra además **RTT** medido por ida y vuelta, no latencia de un solo sentido.
 Una medida anterior se descarta al desconectar o si caduca la sonda.
 
@@ -78,8 +80,17 @@ Para alojar una partida guardada propia, usar el menú después de cargarla;
   El presupuesto de crafting invitado es de 64 trabajos; si no cabe el plan se
   rechaza antes de gastar. Cancelar exige que la cola observada siga vigente;
   si avanzó/cambió, revisa y repite. No hay mochilas personales ni propiedad por jugador.
-- Investigación, láser, losas, rutas de camiones, copiar/pegar configuración y
-  trazado por lotes siguen a cargo del anfitrión.
+- **Investigación compartida:** `T` abre EV-07; elegir proyecto, iniciarlo/detenerlo
+  y cargar módulos envía solicitudes dirigidas al anfitrión. También funcionan
+  los laboratorios seleccionados, con proyectos independientes y progreso global
+  compartido. El proyecto observado debe seguir vigente; un cambio concurrente o
+  un prerrequisito incumplido se rechaza. No se regalan tecnologías ni módulos.
+- **Más operaciones dirigidas:** cargar combustible de la mochila al generador,
+  mejorar una ensambladora Mk.1 a Mk.2 y rearmar la red de la selección. El
+  anfitrión comprueba tecnología/coste/espacio según su modo de construcción.
+  `E` invitado no rearma todas las redes ni busca otra máquina como sustituta.
+- Láser, losas, rutas de camiones, copiar/pegar configuración y trazado por lotes
+  siguen a cargo del anfitrión.
 - Solo el anfitrión guarda. Mientras LAN esté activa no se permite sustituir la
   fábrica por otra carga/nueva partida. Primero hay que desconectar.
 - Al desaparecer la conexión, el anfitrión continúa su fábrica y el invitado
@@ -103,16 +114,26 @@ No incluye música, voz, mezclador avanzado ni reconexión automática de dispos
 
 ## Límites deliberados y validación
 
-Snapshots completos a aproximadamente **10 Hz**, movimientos enviados hasta 25 Hz,
+Estados de mundo a aproximadamente **10 Hz** (full o delta), movimientos enviados hasta 25 Hz,
 tramas limitadas a **1 MiB**, canales y buffers acotados. Una fábrica que supere el
-límite se desconecta con aviso; no se trunca ni modifica su guardado. Este enfoque
+límite recibe un aviso con tamaño y máximo permitido antes de cerrar la conexión
+si el transporte permite entregarlo. El anfitrión sigue disponible; no se trunca ni
+modifica su guardado. Este enfoque
 mantiene el límite de fábrica, no promete capacidad ilimitada. La sincronización
-v3 compara el tamaño codificado: envía reemplazos de líneas del guardado canónico
+v4 compara el tamaño codificado: envía reemplazos de líneas del guardado canónico
 solo si ahorran al menos 20 % frente al snapshot. Cada dos segundos envía uno
 completo, y también al entrar o recuperar una base. Los deltas llevan tick base y
 hashes; una base incorrecta nunca se instala parcialmente y solicita resíncronización.
-Se sigue serializando el mundo completo para comparar: se ahorra tráfico, no se
-promete eliminar ese costo de CPU ni alcanzar 60 FPS con cualquier mapa.
+Se sigue serializando el mundo completo para comparar. El parser del invitado
+trabaja fuera del hilo de cuadros, con colas acotadas y publicación atómica; no
+reconstruye textos idénticos al último aprobado. No se promete menor CPU total ni
+alcanzar 60 FPS con cualquier mapa. [Mediciones y fases](../architecture/LAN_PHASES.md).
+
+La recuperación tiene un plazo de 10 s. Se descartan pedidos de UI y se admite un
+máximo de 32 acciones sin confirmar; no hay reenvío automático. Un corte puede
+ocurrir después de ejecutar pero antes de observar ACK: la UI avisa de acciones
+sin confirmar, sin afirmar que fueron deshechas. Revisa el mundo del anfitrión
+antes de repetirlas manualmente.
 
 El ingeniero remoto del invitado se interpola visualmente en 100 ms, por el arco
 angular corto, sin extrapolar. Saltos grandes o muestras tardías se ajustan de golpe.

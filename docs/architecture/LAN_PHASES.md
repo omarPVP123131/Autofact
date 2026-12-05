@@ -55,3 +55,28 @@ repite, no crea acciones diferidas y conserva el slot local. Otro contrato usa
 40.000 cintas para exceder realmente 1 MiB: el host explica tamaño/límite, drena un
 Error antes de cerrar con plazo de 2 s y mantiene su fábrica/anuncio disponibles.
 Si la conexión ya está rota no se promete entregar ese último mensaje.
+
+## Fase 3 — investigación y operaciones compartidas (protocolo v4)
+
+Nuevos comandos cerrados Research y Machine; dominios, coordenadas, truncaciones
+completas y bytes sobrantes se validan igual que el resto del protocolo. v4 rechaza
+clientes v3 con explicación; no cambia el formato v11 ni la ABI numérica web.
+
+`cooperation.rs` opera sobre World del anfitrión sin tomar su selección UI:
+
+- Investigación en EV-07 o laboratorio dirigido, con compare-and-set del proyecto
+  observado; requisitos/desbloqueos se consultan al ejecutar. Cancelar no devuelve
+  ni elimina módulos sin usar. El progreso requiere ticks del anfitrión.
+- Cargar módulos de mochila en el destino seleccionado, acotado a su capacidad.
+- Mejorar Mk.1 a Mk.2 mediante el método canónico: coste, tecnología y espacio del
+  modo autoritativo. Se rechaza si ya no es Mk.1, sin cobrar dos veces.
+- Combustible mediante el método canónico del generador dirigido.
+- Rearmar solo la red de un destino válido. Un destino sin red no usa el fallback
+  global EV-07 del control local; E sin selección invitada no hace nada global.
+
+La UI conserva elección de proyecto localmente, pero Start/Stop/Load envían pedidos;
+T/F/E no invocan rutas locales mutantes. Las transferencias comparten mochila y se
+serializan con las acciones del anfitrión. Sin propiedad por jugador, persistent-ID
+CAS ni exactly-once entre reconexiones. Láser/losas/rutas/copiar-pegar siguen fuera
+del subconjunto invitado. Ningún comando puede suministrar tecnologías desbloqueadas,
+cantidades arbitrarias de materiales ni World desde el cliente.

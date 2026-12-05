@@ -46,7 +46,7 @@ def publish(directory,sha):
     if exists.returncode:
         # A non-404/auth/network problem must fail creation, never report a successful publication.
         notes=Path(directory)/'release-notes.md'
-        notes.write_text(f'Compilación automática de desarrollo del commit `{sha}`.\n\nWindows x86_64, Linux x86_64, macOS Intel y Apple Silicon. Sin firma de editor/Developer ID ni notarización. Consulte AUTOMATIC_RELEASES.md dentro del paquete.\n\nCI: '+os.environ['GITHUB_SERVER_URL']+'/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+os.environ['GITHUB_RUN_ID']+'\n\nNo certifica dos PC físicos, Wi-Fi, audio escuchado ni GPU/DPI. LAN v3 requiere la misma compilación. No promociona r9.\n')
+        notes.write_text(f'Compilación automática de desarrollo del commit `{sha}`.\n\nWindows x86_64, Linux x86_64, macOS Intel y Apple Silicon. Sin firma de editor/Developer ID ni notarización. Consulte AUTOMATIC_RELEASES.md dentro del paquete.\n\nCI: '+os.environ['GITHUB_SERVER_URL']+'/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+os.environ['GITHUB_RUN_ID']+'\n\nNo certifica dos PC físicos, Wi-Fi, audio escuchado ni GPU/DPI. LAN v4 requiere la misma compilación. No promociona r9.\n')
         gh('release','create',tag,'--target',sha,'--draft','--prerelease','--title','Autofact · desarrollo '+sha[:7],'--notes-file',str(notes),*[str(p)for p in files])
     info=json.loads(gh('release','view',tag,'--json','isDraft,targetCommitish,assets'))
     if info['targetCommitish']!=sha:raise RuntimeError('Release commit mismatch')

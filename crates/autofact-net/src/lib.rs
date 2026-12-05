@@ -1,4 +1,4 @@
-//! LAN v3: bounded binary protocol, TCP transport and optional UDP discovery.
+//! LAN v4: bounded binary protocol, TCP transport and optional UDP discovery.
 //! Trusted local networks only. No encryption, authentication, file paths or code execution.
 pub mod delta;
 pub mod discovery;
