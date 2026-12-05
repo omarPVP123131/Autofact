@@ -2,7 +2,7 @@
 
 ## Jugar
 
-El protocolo actual es **LAN v2**, incompatible con el MVP v1. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
+El protocolo actual es **LAN v3**, incompatible con v1/v2. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
 No se necesitan cuenta, servidor externo, navegador ni servicios de Internet.
 El transporte de este MVP es IPv4, sin cifrado ni autenticación: **no abrir los
 puertos al exterior ni reenviarlos en el router**. No usarlo en una red pública.
@@ -69,10 +69,17 @@ Para alojar una partida guardada propia, usar el menú después de cargarla;
   rápidas sobre el mismo snapshot pueden rechazarse; no se predicen localmente.
   Los ajustes son absolutos, no toggles retransmitidos. La validación es por celda,
   tipo y campo, no identidad persistente de una máquina reconstruida en el mismo sitio.
-- El anfitrión conserva las herramientas completas. Crafting, investigación, láser,
-  losas, mochila, rutas de camiones, copiar/pegar configuración y trazado por lotes
-  siguen bloqueados para el invitado. Los botones todavía visibles informan de esa
-  limitación; no alteran una copia divergente de la fábrica.
+- **Mochila y taller compartidos:** el invitado puede pedir crafting por clic,
+  reclamar la bodega de EV-07, recoger o depositar materiales de una máquina
+  seleccionada y cancelar un lote de la cola compartida. `G` pide recogida solo
+  de la selección; no recoge automáticamente máquinas cercanas. Cada petición se
+  ejecuta en el anfitrión sobre los recursos disponibles en ese momento. El mismo
+  planificador canónico reserva insumos y pasos previos antes de producir.
+  El presupuesto de crafting invitado es de 64 trabajos; si no cabe el plan se
+  rechaza antes de gastar. Cancelar exige que la cola observada siga vigente;
+  si avanzó/cambió, revisa y repite. No hay mochilas personales ni propiedad por jugador.
+- Investigación, láser, losas, rutas de camiones, copiar/pegar configuración y
+  trazado por lotes siguen a cargo del anfitrión.
 - Solo el anfitrión guarda. Mientras LAN esté activa no se permite sustituir la
   fábrica por otra carga/nueva partida. Primero hay que desconectar.
 - Al desaparecer la conexión, el anfitrión continúa su fábrica y el invitado
@@ -99,11 +106,31 @@ No incluye música, voz, mezclador avanzado ni reconexión automática de dispos
 Snapshots completos a aproximadamente **10 Hz**, movimientos enviados hasta 25 Hz,
 tramas limitadas a **1 MiB**, canales y buffers acotados. Una fábrica que supere el
 límite se desconecta con aviso; no se trunca ni modifica su guardado. Este enfoque
-prioriza claridad de autoridad, no ancho de banda o fábricas grandes. El invitado
-puede notar movimiento escalonado: aún no hay predicción, interpolación ni deltas.
+mantiene el límite de fábrica, no promete capacidad ilimitada. La sincronización
+v3 compara el tamaño codificado: envía reemplazos de líneas del guardado canónico
+solo si ahorran al menos 20 % frente al snapshot. Cada dos segundos envía uno
+completo, y también al entrar o recuperar una base. Los deltas llevan tick base y
+hashes; una base incorrecta nunca se instala parcialmente y solicita resíncronización.
+Se sigue serializando el mundo completo para comparar: se ahorra tráfico, no se
+promete eliminar ese costo de CPU ni alcanzar 60 FPS con cualquier mapa.
+
+El ingeniero remoto del invitado se interpola visualmente en 100 ms, por el arco
+angular corto, sin extrapolar. Saltos grandes o muestras tardías se ajustan de golpe.
+El propio ingeniero y las colisiones continúan autoritativos, sin predicción ni
+rollback. Esto añade retardo visual al remoto, no cambia la simulación.
+
+Sistema muestra bytes TCP reales por segundo, presión de cola, tamaño de mundo,
+conteos full/delta y tiempos de serialización/aplicación. QA expone contadores
+acumulados de solo lectura. Las cifras pertenecen a la conexión actual e incluyen
+prefijos TCP, pero no cabeceras Ethernet/IP/TCP, ni son un benchmark de Wi-Fi.
 
 Las pruebas automáticas usan procesos separados, sockets TCP/UDP y ventanas X11
 con entrada del SO. Son una base reproducible de desarrollo, **no** certificación
 de dos equipos físicos, latencia de Wi-Fi, audio escuchado, firewall Windows,
 GPU física, DPI o recuperación Alt+Tab de todas las plataformas. Estos límites no
 bloquean continuar desarrollando y no se presentan como pruebas ya realizadas.
+
+## Binarios automáticos
+
+[Releases de Windows, Linux y macOS](AUTOMATIC_RELEASES.md): usa los paquetes del
+mismo commit en ambos jugadores. Son prelanzamientos de desarrollo, no pruebas físicas.

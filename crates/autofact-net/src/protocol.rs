@@ -1,6 +1,6 @@
 //! Strict framing payloads. Decode validates sizes, enums, floats and trailing bytes.
 use crate::Setting;
-pub const VERSION: u16 = 2;
+pub const VERSION: u16 = 3;
 pub const MAX_FRAME: usize = 1024 * 1024;
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Pose {
@@ -17,6 +17,20 @@ pub enum Command {
         y: i32,
         dir: u8,
     },
+    Craft {
+        recipe: u8,
+    },
+    CancelCraft {
+        slot: u8,
+        expected: u64,
+    },
+    Inventory {
+        kind: u8,
+        x: i32,
+        y: i32,
+        deposit: bool,
+    },
+    ClaimCargo,
     Demolish {
         x: i32,
         y: i32,
@@ -32,6 +46,16 @@ pub enum Command {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Packet {
+    Resync,
+    Delta {
+        base_tick: u64,
+        tick: u64,
+        host: Pose,
+        guest: Pose,
+        paused: bool,
+        costs: bool,
+        patch: crate::delta::Patch,
+    },
     Hello(u16),
     Ping(u64),
     Pong(u64),
@@ -76,6 +100,9 @@ impl Reader<'_> {
     }
     fn u16(&mut self) -> Result<u16, String> {
         Ok(u16::from_le_bytes(self.take(2)?.try_into().unwrap()))
+    }
+    fn u32(&mut self) -> Result<u32, String> {
+        Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
     }
     fn u64(&mut self) -> Result<u64, String> {
         Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
@@ -129,6 +156,34 @@ fn text(out: &mut Vec<u8>, s: &str) {
 pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
     let mut o = Vec::new();
     match p {
+        Packet::Resync => o.push(10),
+        Packet::Delta {
+            base_tick,
+            tick,
+            host,
+            guest,
+            paused,
+            costs,
+            patch,
+        } => {
+            if !patch.valid() {
+                return Err("Delta inválido".into());
+            }
+            o.push(9);
+            o.extend(base_tick.to_le_bytes());
+            o.extend(tick.to_le_bytes());
+            pose(&mut o, *host);
+            pose(&mut o, *guest);
+            o.extend([*paused as u8, *costs as u8]);
+            o.extend(patch.base.to_le_bytes());
+            o.extend(patch.result.to_le_bytes());
+            o.extend(patch.lines.to_le_bytes());
+            o.extend((patch.changes.len() as u32).to_le_bytes());
+            for (i, s) in &patch.changes {
+                o.extend(i.to_le_bytes());
+                text(&mut o, s);
+            }
+        }
         Packet::Hello(v) => {
             o.push(1);
             o.extend(v.to_le_bytes())
@@ -147,6 +202,22 @@ pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
             o.push(3);
             o.extend(seq.to_le_bytes());
             match command {
+                Command::Craft { recipe } => o.extend([4, *recipe]),
+                Command::CancelCraft { slot, expected } => {
+                    o.extend([5, *slot]);
+                    o.extend(expected.to_le_bytes());
+                }
+                Command::Inventory {
+                    kind,
+                    x,
+                    y,
+                    deposit,
+                } => {
+                    o.extend([6, *kind, *deposit as u8]);
+                    o.extend(x.to_le_bytes());
+                    o.extend(y.to_le_bytes());
+                }
+                Command::ClaimCargo => o.push(7),
                 Command::Build { kind, x, y, dir } => {
                     o.extend([1, *kind, *dir]);
                     o.extend(x.to_le_bytes());
@@ -258,6 +329,36 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
                         value,
                     }
                 }
+                4 => {
+                    let recipe = r.u8()?;
+                    if recipe >= 6 {
+                        return Err("Receta manual inválida".into());
+                    }
+                    Command::Craft { recipe }
+                }
+                5 => {
+                    let slot = r.u8()?;
+                    if slot >= 64 {
+                        return Err("Ranura inválida".into());
+                    }
+                    Command::CancelCraft {
+                        slot,
+                        expected: r.u64()?,
+                    }
+                }
+                6 => {
+                    let kind = r.u8()?;
+                    if !(1..=11).contains(&kind) && kind != 14 {
+                        return Err("Tipo inválido".into());
+                    }
+                    Command::Inventory {
+                        kind,
+                        deposit: r.boolean()?,
+                        x: r.i32()?,
+                        y: r.i32()?,
+                    }
+                }
+                7 => Command::ClaimCargo,
                 _ => return Err("Comando desconocido".into()),
             };
             Packet::Request { seq, command }
@@ -274,6 +375,44 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
             seq: r.u64()?,
             ok: r.boolean()?,
         },
+        9 => {
+            let base_tick = r.u64()?;
+            let tick = r.u64()?;
+            let host = r.pose()?;
+            let guest = r.pose()?;
+            let paused = r.boolean()?;
+            let costs = r.boolean()?;
+            let base = r.u64()?;
+            let result = r.u64()?;
+            let lines = r.u32()?;
+            let n = r.u32()? as usize;
+            if n > crate::delta::MAX_LINES || n > r.0.len() / 8 {
+                return Err("Cambios delta excedidos".into());
+            }
+            let mut changes = Vec::with_capacity(n);
+            for _ in 0..n {
+                changes.push((r.u32()?, r.text(MAX_FRAME)?));
+            }
+            let patch = crate::delta::Patch {
+                base,
+                result,
+                lines,
+                changes,
+            };
+            if !patch.valid() {
+                return Err("Delta inválido".into());
+            }
+            Packet::Delta {
+                base_tick,
+                tick,
+                host,
+                guest,
+                paused,
+                costs,
+                patch,
+            }
+        }
+        10 => Packet::Resync,
         6 => Packet::Error(r.text(256)?),
         7 => Packet::Ping(r.u64()?),
         8 => Packet::Pong(r.u64()?),
@@ -285,150 +424,5 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
     Ok(p)
 }
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn strict_roundtrip_and_every_truncation() {
-        for p in [
-            Packet::Hello(VERSION),
-            Packet::Ping(123),
-            Packet::Pong(123),
-            Packet::Request {
-                seq: 3,
-                command: Command::Configure {
-                    kind: 7,
-                    x: -10,
-                    y: 10,
-                    setting: Setting::Recipe,
-                    expected: 0,
-                    value: 2,
-                },
-            },
-            Packet::Move {
-                seq: 9,
-                x: -1.,
-                y: 0.5,
-            },
-            Packet::Request {
-                seq: 2,
-                command: Command::Build {
-                    kind: 6,
-                    x: -9,
-                    y: 30,
-                    dir: 2,
-                },
-            },
-            Packet::Snapshot {
-                tick: 4,
-                host: Pose::default(),
-                guest: Pose::default(),
-                paused: true,
-                costs: false,
-                world: "# fábrica ñ".into(),
-            },
-            Packet::Ack { seq: 4, ok: false },
-            Packet::Error("Llena".into()),
-        ] {
-            let b = encode(&p).unwrap();
-            assert_eq!(decode(&b).unwrap(), p);
-            for n in 0..b.len() {
-                assert!(decode(&b[..n]).is_err())
-            }
-            let mut extra = b;
-            extra.push(0);
-            assert!(decode(&extra).is_err())
-        }
-    }
-    #[test]
-    fn rejects_nan_bad_axes_kinds_and_unbounded_world() {
-        assert!(encode(&Packet::Move {
-            seq: 0,
-            x: f32::NAN,
-            y: 0.
-        })
-        .is_err());
-        assert!(encode(&Packet::Move {
-            seq: 0,
-            x: 2.,
-            y: 0.
-        })
-        .is_err());
-        assert!(encode(&Packet::Request {
-            seq: 1,
-            command: Command::Build {
-                kind: 255,
-                x: 0,
-                y: 0,
-                dir: 0
-            }
-        })
-        .is_err());
-        assert!(decode(&vec![1; MAX_FRAME + 1]).is_err());
-    }
-}
-
-#[cfg(test)]
-mod setting_tests {
-    use super::*;
-    #[test]
-    fn every_setting_value_kind_truncation_and_trailing_byte_is_checked() {
-        for setting in [
-            Setting::Direction,
-            Setting::Filter,
-            Setting::SmelterMode,
-            Setting::Recipe,
-            Setting::UndergroundExit,
-            Setting::Enabled,
-        ] {
-            for value in 0..=255 {
-                let p = Packet::Request {
-                    seq: 1,
-                    command: Command::Configure {
-                        kind: 7,
-                        x: 10,
-                        y: -10,
-                        setting,
-                        expected: 0,
-                        value,
-                    },
-                };
-                assert_eq!(encode(&p).is_ok(), setting.valid(value));
-                if let Ok(bytes) = encode(&p) {
-                    assert_eq!(decode(&bytes).unwrap(), p);
-                    for n in 0..bytes.len() {
-                        assert!(decode(&bytes[..n]).is_err());
-                    }
-                    let mut extra = bytes;
-                    extra.push(0);
-                    assert!(decode(&extra).is_err());
-                }
-            }
-        }
-        assert!(Setting::from_wire(0).is_err());
-        assert!(Setting::from_wire(7).is_err());
-        assert!(encode(&Packet::Request {
-            seq: 1,
-            command: Command::Configure {
-                kind: 255,
-                x: 0,
-                y: 0,
-                setting: Setting::Enabled,
-                expected: 0,
-                value: 1
-            }
-        })
-        .is_err());
-        assert!(encode(&Packet::Request {
-            seq: 1,
-            command: Command::Configure {
-                kind: 7,
-                x: 0,
-                y: 0,
-                setting: Setting::Recipe,
-                expected: 255,
-                value: 1
-            }
-        })
-        .is_err());
-    }
-}
+#[path = "protocol_tests.rs"]
+mod protocol_tests;

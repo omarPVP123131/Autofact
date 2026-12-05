@@ -364,6 +364,29 @@ impl DesktopUi {
         let tail = text.rfind('}').unwrap();
         text.insert_str(tail,&format!(",\"lan_rtt_ms\":{},\"lan_detail\":{},\"lan_can_retry\":{},\"lan_selected_settings\":{{{}}}",self.lan.latency_ms.map(|n|n.to_string()).unwrap_or("null".into()),qa_json(&self.lan.connection_detail()),self.lan.can_retry(),settings));
         let tail = text.rfind('}').unwrap();
+        text.insert_str(
+            tail,
+            &format!(",\"lan_metrics\":{}", self.lan.metrics_json()),
+        );
+        let tail = text.rfind('}').unwrap();
+        let bag = |b: &autofact_core::ItemBag| {
+            ItemType::ALL
+                .iter()
+                .map(|it| b.get(*it).to_string())
+                .collect::<Vec<_>>()
+                .join(",")
+        };
+        text.insert_str(
+            tail,
+            &format!(
+                ",\"shared_inventory\":{{\"backpack\":[{}],\"cargo\":[{}],\"craft_jobs\":{}}}",
+                bag(&s.world.backpack),
+                bag(&s.world.pod_cargo),
+                s.world.hand_craft.queue.len()
+            ),
+        );
+
+        let tail = text.rfind('}').unwrap();
         text.insert_str(tail, &format!(",\"focus_ready\":{}", self.focus_ready));
         let path = std::path::Path::new(&dir);
         if let Err(e) = std::fs::create_dir_all(path).and_then(|_| {

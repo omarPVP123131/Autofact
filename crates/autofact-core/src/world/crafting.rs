@@ -141,11 +141,23 @@ impl World {
         u32::from(self.smart_plan(recipe).is_some())
     }
     pub fn enqueue_hand_craft_smart(&mut self, recipe: HandRecipeId, qty: u16) -> u16 {
+        self.enqueue_hand_craft_bounded(recipe, qty, usize::MAX)
+    }
+    /// Same transactional planner, with a caller-supplied queue budget before spending.
+    pub fn enqueue_hand_craft_bounded(
+        &mut self,
+        recipe: HandRecipeId,
+        qty: u16,
+        max_jobs: usize,
+    ) -> u16 {
         let mut done = 0;
         for _ in 0..qty.min(100) {
             let Some((used, jobs)) = self.smart_plan(recipe) else {
                 break;
             };
+            if self.hand_craft.queue.len().saturating_add(jobs.len()) > max_jobs {
+                break;
+            }
             for it in ItemType::ALL {
                 let n = used.get(it);
                 if n > 0 {

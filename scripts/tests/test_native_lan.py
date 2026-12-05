@@ -44,7 +44,7 @@ def close(p,game):
 with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
     tmp=Path(tmp);games=[];pilots=[];logs=[]
     try:
-        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 6 4 E auto none 60 0 0 0 0\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
+        for name,fixture in [('host','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 6 4 E auto none 60 0 0 0 0\nPOD_CARGO 0 0 20\n'),('guest','# Autofact save v11\nCONFIG require_power 0\nCONFIG require_veins 0\nSMELTER2 4 4 E auto none 60 0 0 3 0\n')]:
             env=dict(os.environ,AUTOFACT_DATA_DIR=str(tmp/name/'data'),AUTOFACT_QA_DIR=str(tmp/name/'qa'),LIBGL_ALWAYS_SOFTWARE='1')
             f=tmp/(name+'.map');f.write_text(fixture)
             sp.run([str(BIN),'--import-legacy',str(f)],env=env,check=True,capture_output=True)
@@ -88,6 +88,23 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         guest.wait(lambda s:s['entities']==before+2);check('host_construction_replicated',host.state()['world_signature']==guest.state()['world_signature'])
         settle(guest);p0=guest.state()['player'];h0=host.state()['player'];guest.key('d')
         guest.wait(lambda s:s['player']!=p0);check('independent_movement',host.state()['player']==h0 and host.state()['remote_engineer'] is not None)
+        guest.wait(lambda s:s['lan_metrics']['delta']>0 and s['lan_metrics']['rx_bytes']>0)
+        host.wait(lambda s:s['lan_metrics']['tx_bps']>0 and s['lan_metrics']['serialize_us']>0)
+        check('measured_tcp_bytes_and_partial_sync',True)
+        guest.key('i');guest.wait(lambda s:any(h['action']=='Command(33)' and h['enabled'] for h in s['hits']))
+        guest.click('Command(33)');guest.wait(lambda s:sum(s['shared_inventory']['cargo'])==0)
+        host.wait(lambda s:s['shared_inventory']==guest.state()['shared_inventory'])
+        check('guest_claims_shared_cargo_authoritatively',True)
+        before_bag=guest.state()['shared_inventory']['backpack']
+        actions=[h['action'] for h in guest.state()['hits'] if h['action'].startswith('Craft(') and h['enabled']]
+        assert actions,'fixture must offer a visible affordable craft'
+        guest.click(actions[0]);guest.wait(lambda s:s['shared_inventory']['craft_jobs']>0)
+        host.wait(lambda s:s['shared_inventory']==guest.state()['shared_inventory'])
+        check('guest_shared_craft_reserves_on_host',guest.state()['shared_inventory']['backpack']!=before_bag)
+        reveal(guest,'Cancel(0)');guest.click('Cancel(0)');guest.wait(lambda s:s['shared_inventory']['craft_jobs']==0)
+        host.wait(lambda s:s['shared_inventory']==guest.state()['shared_inventory'])
+        check('guest_cancel_refunds_shared_materials_once',guest.state()['shared_inventory']['backpack']==before_bag)
+        guest.key('Escape')
         guest.key('F5');check('guest_cannot_overwrite_local_slot',guest_save.read_bytes()==save_bytes)
         guest.shot(OUT/'guest-coop.png');host.shot(OUT/'host-coop.png')
         guest.click('System');guest.click('LanLeave');guest.wait(lambda s:not s['lan_client'])

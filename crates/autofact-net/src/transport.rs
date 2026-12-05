@@ -15,6 +15,7 @@ pub struct Peer {
     tx: SyncSender<Packet>,
     rx: Receiver<Result<Packet, String>>,
     alive: Arc<AtomicBool>,
+    counters: Arc<crate::metrics::Counters>,
 }
 impl Peer {
     pub fn connect(addr: SocketAddr) -> Self {
@@ -28,6 +29,8 @@ impl Peer {
         let (incoming, rx) = mpsc::sync_channel(8);
         let alive = Arc::new(AtomicBool::new(true));
         let flag = alive.clone();
+        let counters = Arc::new(crate::metrics::Counters::default());
+        let stats = counters.clone();
         thread::spawn(move || {
             let result = (|| {
                 let mut stream = open().map_err(|e| e.to_string())?;
@@ -52,8 +55,10 @@ impl Peer {
                         match stream.write(&output[written..]) {
                             Ok(0) => return Err("Conexión cerrada al enviar".into()),
                             Ok(n) => {
+                                stats.tx.fetch_add(n as u64, Ordering::Relaxed);
                                 written += n;
                                 if written == output.len() {
+                                    stats.sent.fetch_add(1, Ordering::Relaxed);
                                     output.clear();
                                     written = 0;
                                 }
@@ -67,6 +72,7 @@ impl Peer {
                         match stream.read(&mut bytes) {
                             Ok(0) => return Err("Conexión LAN cerrada".into()),
                             Ok(n) => {
+                                stats.rx.fetch_add(n as u64, Ordering::Relaxed);
                                 seen = Instant::now();
                                 if input.len() + n > MAX_FRAME * 2 + 8 {
                                     return Err("Buffer LAN excedido".into());
@@ -91,6 +97,7 @@ impl Peer {
                         let p = protocol::decode(&input[4..n + 4])?;
                         match incoming.try_send(Ok(p)) {
                             Ok(()) => {
+                                stats.received.fetch_add(1, Ordering::Relaxed);
                                 input.drain(..n + 4);
                             }
                             Err(mpsc::TrySendError::Full(_)) => break,
@@ -109,10 +116,25 @@ impl Peer {
             }
             flag.store(false, Ordering::Relaxed);
         });
-        Self { tx, rx, alive }
+        Self {
+            tx,
+            rx,
+            alive,
+            counters,
+        }
     }
     pub fn send(&self, p: Packet) -> bool {
-        self.tx.try_send(p).is_ok()
+        match self.tx.try_send(p) {
+            Ok(()) => true,
+            Err(mpsc::TrySendError::Full(_)) => {
+                self.counters.full.fetch_add(1, Ordering::Relaxed);
+                false
+            }
+            Err(_) => false,
+        }
+    }
+    pub fn traffic(&self) -> crate::Traffic {
+        self.counters.snapshot()
     }
     pub fn poll(&self) -> Option<Result<Packet, String>> {
         self.rx.try_recv().ok()
@@ -146,6 +168,11 @@ mod tests {
             assert!(start.elapsed() < Duration::from_secs(2));
             thread::sleep(Duration::from_millis(2));
         }
+        let size = (protocol::encode(&Packet::Hello(1)).unwrap().len() + 4) as u64;
+        assert_eq!(b.traffic().rx, size);
+        assert_eq!(b.traffic().received, 1);
+        assert_eq!(a.traffic().tx, size);
+        assert_eq!(a.traffic().sent, 1);
         drop(a);
     }
 }

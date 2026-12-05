@@ -1,8 +1,12 @@
-//! Two engineers, one authoritative factory. Full snapshots are deliberately MVP-only.
+//! Two engineers, one authoritative factory; measured deltas with full recovery.
 mod authority;
 mod client;
 pub(crate) mod configuration;
+mod interpolation;
+pub(crate) mod inventory;
+mod metrics;
 mod recovery;
+mod replication;
 use crate::{FrameInput, HudConfig, Session};
 use autofact_net::{
     discovery::{Advertiser, Scanner},
@@ -20,6 +24,9 @@ pub(crate) struct NativeLan {
     guest: Option<Box<Session>>,
     backup: Option<Box<Session>>,
     ready: bool,
+    motion: interpolation::RemoteMotion,
+    metrics: metrics::Metrics,
+    replication: replication::Replication,
     endpoint: Option<SocketAddr>,
     ping_id: u64,
     ping_wait: Option<(u64, Instant)>,
@@ -46,6 +53,9 @@ impl Default for NativeLan {
             guest: None,
             backup: None,
             ready: false,
+            motion: Default::default(),
+            metrics: Default::default(),
+            replication: Default::default(),
             endpoint: None,
             ping_id: 0,
             ping_wait: None,
@@ -87,6 +97,7 @@ impl NativeLan {
         self.listener = Some(listener);
         self.endpoint = None;
         self.reset_probe();
+        self.reset_replication();
         s.set_status(self.status.clone());
         Ok(())
     }
@@ -110,6 +121,7 @@ impl NativeLan {
         self.peer = Some(Peer::connect(addr));
         self.endpoint = Some(addr);
         self.reset_probe();
+        self.reset_replication();
         self.connected = Instant::now();
         self.ready = false;
         self.seq = 0;
@@ -126,6 +138,7 @@ impl NativeLan {
         self.guest = None;
         self.ready = false;
         self.reset_probe();
+        self.reset_replication();
         self.movement = (0., 0.);
         s.remote_engineer = None;
         if let Some(old) = self.backup.take() {
@@ -145,6 +158,7 @@ impl NativeLan {
                 if !autofact_net::local_address(addr.ip()) {
                     return;
                 }
+                self.reset_replication();
                 self.peer = Some(Peer::accepted(stream));
                 self.connected = Instant::now();
                 self.last_seq = 0;
@@ -198,6 +212,12 @@ impl NativeLan {
             s.set_status(format!("LAN: {e}"));
             return;
         }
+        if let Some(p) = &self.peer {
+            self.metrics.sample(p);
+        }
+        if !self.hosting() && self.ready {
+            s.remote_engineer = self.motion.advance(dt).map(remote);
+        }
         if self.hosting() && self.ready {
             self.move_guest(s, dt.clamp(0., 0.1));
         }
@@ -208,26 +228,13 @@ impl NativeLan {
         }
         if self.hosting() {
             if self.last_send.elapsed() >= Duration::from_millis(100) {
-                self.tick = self.tick.wrapping_add(1);
-                let packet = Packet::Snapshot {
-                    tick: self.tick,
-                    host: pose(s),
-                    guest: pose(self.guest.as_ref().unwrap()),
-                    paused: s.paused,
-                    costs: s.build_mode == crate::BuildMode::Cost,
-                    world: s.world.save_to_string(),
-                };
-                if let Err(e) = autofact_net::protocol::encode(&packet) {
+                if let Err(e) = self.send_snapshot(s) {
                     self.status = e;
                     s.set_status(self.status.clone());
                     self.peer = None;
                     self.guest = None;
                     s.remote_engineer = None;
                     self.ready = false;
-                    return;
-                }
-                if self.peer.as_ref().is_some_and(|p| p.send(packet)) {
-                    self.last_send = Instant::now()
                 }
             }
         } else {

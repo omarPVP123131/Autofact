@@ -43,7 +43,7 @@ de desconexión no procesa entrada sobre ella. No se llama a SaveStorage desde e
 update del invitado. Las acciones UI mutantes permitidas se convierten en solicitudes;
 el resto se deniega explícitamente.
 
-## Ajustes y recuperación v2
+## Ajustes y recuperación v3
 
 `Configure` contiene celda, tipo de estructura, campo, valor esperado y deseado.
 No cruza la red ningún comando UI/ABI genérico. Se valida dominio en decoder y
@@ -63,9 +63,9 @@ Ping/Pong usa un token separado de secuencias de acciones; una sonda por segundo
 una pendiente, descarte a los tres segundos y reset al conectar/desconectar. La
 medida incluye cola e hilo de aplicación, no es latencia de red pura ni unilateral.
 
-## Presupuestos de red v2
+## Presupuestos de red v3
 
-- TCP con prefijo `u32` LE y payload de hasta 1 MiB; Hello exige versión 2.
+- TCP con prefijo `u32` LE y payload de hasta 1 MiB; Hello exige versión 3.
 - Canales de ocho paquetes por sentido, máximo dieciséis paquetes de aplicación
   por frame y lecturas/escrituras no bloqueantes en un worker cancelable.
 - Buffer de recepción limitado a dos tramas máximas más prefijos; permite que
@@ -128,3 +128,56 @@ passes. El binario final probado se copia a una ruta de evidencia inmutable para
 confundir el ejecutable que ya está corriendo con uno recompilado en el mismo path.
 No se certifican dos PC físicos, audio oído, macOS, Windows físico, GPU/DPI ni Wi-Fi.
 La variante r9 no se promociona por estos cambios.
+
+
+## Replicación parcial y métricas (v3)
+
+`autofact-net/delta.rs` define reemplazos ordenados de líneas, tick base en el
+paquete y hashes FNV64 de base/resultado (integridad accidental, no autenticación).
+Se limita a 65.536 líneas, 1 MiB de texto y una aplicación transaccional. Índices,
+orden, líneas agregadas, UTF-8, longitud y hashes se verifican antes de publicar.
+`native_lan/replication.rs` mide payloads codificados y selecciona delta solo con
+ahorro >=20 %; fuerza full cada dos segundos y tras Resync. La base enviada solo
+avanza cuando el canal acepta el paquete; no se aplican bases/ticks desconocidos.
+No es un ECS de componentes replicados: aún se serializa y parsea el guardado
+completo. No se alteró el formato v11 ni se usan deltas para guardar en disco.
+
+`transport` cuenta bytes efectivamente leídos/escritos, tramas completas y presión
+de cola con atómicos relajados. `native_lan/metrics.rs` muestra tasas por intervalo,
+tamaños y tiempos diagnósticos. Estas métricas no participan de decisiones de la
+simulación y se reinician al conectar. El ejemplo `lan_sync_measure` compara
+fábricas sintéticas de 100/1.000/5.000 cintas; no certifica FPS ni redes físicas.
+
+`interpolation.rs` mantiene una pareja de poses de presentación con progreso por
+dt, interpolación de 100 ms y ángulos modulares. No interpola World, jugador local,
+cámara, ticks ni colisiones. El anfitrión ya dibuja al invitado a frecuencia de
+simulación local; el suavizado se aplica al remoto recibido en el invitado.
+
+## Operaciones concurrentes de mochila y taller
+
+Comandos cerrados Craft/CancelCraft/Inventory/ClaimCargo, nunca inventarios
+suministrados por cliente. `inventory.rs` valida tipo/celda y llama métodos
+canónicos sobre el único World del anfitrión. Pedidos simultáneos se ordenan con
+las acciones locales; el segundo observa materiales ya gastados. Crafting usa
+el mismo planificador smart, con límite de trabajos comprobado antes de reservar.
+El método original conserva su presupuesto sin límite adicional para modo local.
+Cancelar requiere hash de la cola (sin timer, que cambia cada tick); no se garantiza
+identidad persistente si se reconstruye una cola idéntica, como en los ajustes CAS.
+Las secuencias impiden repetir un paquete en una conexión, pero no exactly-once
+entre conexiones. Ninguna de estas solicitudes se ejecuta especulativamente.
+
+### Medición sintética reproducible
+
+Ejecutar `cargo run --release -p autofact-render --example lan_sync_measure --locked`.
+Muestra local en sandbox Linux, diez orientaciones cambiadas y fábrica detenida:
+
+| Cintas | Snapshot codificado | Delta codificado | Reducción del payload |
+| ---: | ---: | ---: | ---: |
+| 100 | 2.887 B | 415 B | 85,6 % |
+| 1.000 | 27.187 B | 415 B | 98,5 % |
+| 5.000 | 135.187 B | 415 B | 99,7 % |
+
+Son tamaños de mensajes de esa muestra, sin prefijo de cuatro bytes, snapshots
+periódicos, otras acciones ni cabeceras de red. No representan bytes/s reales,
+una fábrica produciendo, FPS o una prueba física. Los contadores TCP en Sistema
+permiten medir la conexión efectiva; los tiempos varían por máquina/carga.

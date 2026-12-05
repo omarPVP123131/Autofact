@@ -1,8 +1,11 @@
-//! LAN v2: bounded binary protocol, TCP transport and optional UDP discovery.
+//! LAN v3: bounded binary protocol, TCP transport and optional UDP discovery.
 //! Trusted local networks only. No encryption, authentication, file paths or code execution.
+pub mod delta;
 pub mod discovery;
+mod metrics;
 pub mod protocol;
 mod settings;
+pub use metrics::Traffic;
 pub mod transport;
 pub use protocol::{Command, Packet, Pose, MAX_FRAME, VERSION};
 pub use settings::Setting;

@@ -25,6 +25,7 @@ jobs:
       - run: python3 scripts/ci/check_layout.py
       - run: python3 scripts/ci/check_repository.py
       - run: python3 scripts/ci/test_repository_tools.py
+      - run: python3 scripts/ci/test_release_tools.py
       - run: cargo fmt --all -- --check
       - run: cargo test --workspace --locked
       - name: Prepare isolated contract output
@@ -54,6 +55,13 @@ jobs:
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_input_boundary.py
       - name: Production and thermal-source diagnosis with real OS input
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_diagnosis.py
+      - name: Package Linux release candidate
+        run: python3 scripts/packaging/package_native.py --binary target/release/autofact --platform linux-x86_64 --sha ${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-linux-x86_64
+          path: .cache/packages/*
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -99,6 +107,7 @@ jobs:
       - run: python scripts/ci/check_layout.py
       - run: python scripts/ci/check_repository.py
       - run: python scripts/ci/test_repository_tools.py
+      - run: python scripts/ci/test_release_tools.py
       - run: cargo fmt --all -- --check
       - run: cargo test --workspace --locked
       - name: Prepare isolated contract output
@@ -124,6 +133,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo run -p autofact-render --example parity_trace --locked -- pruebas-windows/traza-windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package Windows release candidate
+        run: python scripts/packaging/package_native.py --binary target/release/autofact.exe --platform windows-x86_64 --sha ${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-windows-x86_64
+          path: .cache/packages/*
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -169,3 +185,65 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
           path: pruebas-windows/paridad-actual.json
+
+  macos-native:
+    name: macos-${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 scripts/ci/check_layout.py
+      - run: python3 scripts/ci/check_repository.py
+      - run: python3 scripts/ci/test_repository_tools.py
+      - run: python3 scripts/ci/test_release_tools.py
+      - run: cargo fmt --all -- --check
+      - run: cargo test --workspace --locked
+      - run: cargo build --release -p autofact-game --locked
+      - name: CLI smoke test without graphical certification
+        run: |
+          target/release/autofact --version
+          target/release/autofact --help
+          target/release/autofact --paths
+      - name: Package and verify ad-hoc app bundle
+        run: python3 scripts/packaging/package_native.py --binary target/release/autofact --platform macos-${{ matrix.arch }} --sha ${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-macos-${{ matrix.arch }}
+          path: .cache/packages/*
+          if-no-files-found: error
+  release:
+    name: Publish verified development release
+    needs: [linux-native, windows-native, macos-native, cross-platform-parity]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: .cache/release
+      - name: Verify assets and publish immutable commit release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 scripts/packaging/publish_release.py --directory .cache/release --sha ${{ github.sha }}

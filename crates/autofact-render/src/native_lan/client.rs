@@ -17,24 +17,21 @@ impl NativeLan {
                 world,
             } if self.ready => {
                 if tick >= self.tick {
-                    s.world.load_from_str(&world)?;
-                    self.tick = tick;
-                    s.bg_cache_key = None;
-                    s.paused = paused;
-                    s.build_mode = if costs {
-                        crate::BuildMode::Cost
-                    } else {
-                        crate::BuildMode::Sandbox
-                    };
-                    if s.remote_engineer.is_none() {
-                        s.cam
-                            .center_on(guest.x, guest.y, s.cam.view_w, s.cam.view_h);
-                        s.cam_follow = true;
-                    }
-                    install(s, guest);
-                    s.remote_engineer = Some(remote(host));
+                    self.install_world(s, tick, host, guest, paused, costs, world)?;
+                    self.metrics.full += 1;
                 }
                 Ok(())
+            }
+            Packet::Delta {
+                base_tick,
+                tick,
+                host,
+                guest,
+                paused,
+                costs,
+                patch,
+            } if self.ready => {
+                self.receive_delta(s, base_tick, tick, host, guest, paused, costs, patch)
             }
             Packet::Pong(n) if self.ready => {
                 self.receive_probe(n);

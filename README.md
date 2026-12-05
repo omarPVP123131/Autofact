@@ -66,6 +66,9 @@ paridad visual de una GPU física. Se conservan 60 FPS/VSync y los datos aislado
 [Auditoría de reorganización](docs/architecture/REPOSITORY_AUDIT.md) ·
 [Git y respaldos](docs/development/GITHUB.md)
 
+[Descargas automáticas Windows/Linux/macOS](docs/guides/AUTOMATIC_RELEASES.md) ·
+[Releases de desarrollo](https://github.com/omarPVP123131/Autofact/releases)
+
 ## Licencia
 
 El código original está disponible a elección del receptor bajo **MIT O Apache-2.0**:

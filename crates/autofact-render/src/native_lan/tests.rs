@@ -113,6 +113,10 @@ fn two_process_authoritative_coop_contract() {
                 .is_some_and(|b| b.dir == crate::Dir::North)
         });
         wait(&mut lan, &mut s, |l, _| l.latency_ms.is_some());
+        wait(&mut lan, &mut s, |l, _| l.metrics.delta > 0);
+        lan.replication.base = None; // inject an interrupted baseline, not a fake world
+        wait(&mut lan, &mut s, |l, _| l.metrics.resync > 0);
+        wait(&mut lan, &mut s, |l, _| l.replication.base.is_some());
         s.lan_commands.push(config); // stale, not a second relative rotation
         wait(&mut lan, &mut s, |_, s| s.status.contains("rechazada"));
         assert_eq!(

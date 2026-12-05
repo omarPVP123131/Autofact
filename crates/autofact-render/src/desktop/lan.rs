@@ -186,19 +186,22 @@ impl DesktopUi {
             false,
             self.lan.can_retry(),
         );
-        c.rect(Rect::new(235, 60, 600, 64), PANEL, 0);
+        c.rect(Rect::new(235, 60, 820, 108), PANEL, 0);
         c.text(&self.lan.status, 245, 76, 11, false, MUTED);
         c.text(&self.lan.connection_detail(), 245, 98, 11, false, MUTED);
+        for (i, line) in self.lan.metrics_lines().iter().enumerate() {
+            c.text(line, 245, 120 + i as i32 * 20, 11, false, MUTED);
+        }
         let found: Vec<_> = self
             .lan
             .scanner
             .as_ref()
             .map(|scan| scan.found.iter().map(|f| f.addr.to_string()).collect())
             .unwrap_or_default();
-        for (i, addr) in found.iter().take(6).enumerate() {
+        for (i, addr) in found.iter().take(4).enumerate() {
             self.button(
                 c,
-                Rect::new(235, 135 + i as i32 * 38, 360, 33),
+                Rect::new(235, 180 + i as i32 * 38, 360, 33),
                 &format!("Unirse: {addr}"),
                 Action::LanJoin(i),
                 false,

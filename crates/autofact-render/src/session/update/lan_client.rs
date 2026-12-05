@@ -39,6 +39,9 @@ impl Session {
         safe.new_starter_pressed = false;
         safe.toggle_pause_pressed = false;
         self.update_tool_commands(w, h, &safe);
+        if input.collect_pressed {
+            crate::native_lan::inventory::selected(self, false);
+        }
         if input.cycle_filter_pressed {
             crate::native_lan::configuration::cycle(self);
         }

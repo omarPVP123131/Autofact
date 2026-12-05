@@ -5,6 +5,36 @@ use autofact_net::Setting;
 impl DesktopUi {
     pub(super) fn lan_machine_action(&mut self, s: &mut Session, a: Action) -> bool {
         let setting = match a {
+            Action::Craft(recipe) => {
+                crate::native_lan::inventory::enqueue(s, autofact_net::Command::Craft { recipe });
+                return true;
+            }
+            Action::Cancel(slot) => {
+                if slot < 64 {
+                    let expected = crate::native_lan::inventory::queue_hash(s);
+                    crate::native_lan::inventory::enqueue(
+                        s,
+                        autofact_net::Command::CancelCraft {
+                            slot: slot as u8,
+                            expected,
+                        },
+                    );
+                }
+                return true;
+            }
+            Action::Command(21) => {
+                crate::native_lan::inventory::selected(s, false);
+                return true;
+            }
+            Action::Command(37) => {
+                crate::native_lan::inventory::selected(s, true);
+                return true;
+            }
+            Action::Command(33) => {
+                crate::native_lan::inventory::enqueue(s, autofact_net::Command::ClaimCargo);
+                return true;
+            }
+
             Action::Command(1) => {
                 if let Some((x, y)) = s.selected_cell {
                     if let Some(v) = read(&s.world, x, y, Setting::Direction) {
@@ -97,9 +127,7 @@ mod tests {
         assert_eq!(value, 0); // N in UI
         let n = s.lan_commands.len();
         for a in [
-            Action::Craft(1),
             Action::StartResearch,
-            Action::Command(37),
             Action::Command(22),
             Action::Command(31),
             Action::PasteConfiguration,
@@ -130,6 +158,43 @@ mod tests {
         DesktopUi::default().dispatch(&mut s, Action::Rotate);
         cycle(&mut s);
         assert_eq!(s.lan_commands.len(), 2);
+        assert_eq!(s.world.save_to_string(), before);
+    }
+}
+
+#[cfg(test)]
+mod backpack_tests {
+    use super::*;
+    #[test]
+    fn guest_backpack_actions_queue_but_do_not_speculate_or_replay_before_snapshot() {
+        let mut s = Session::new(crate::World::new(), crate::HudConfig::immersive(), 800, 600);
+        s.world.procedural_planet = false;
+        s.world.spawn_smelter(10, 10, Dir::East, 60.);
+        s.selected_cell = Some((10, 10));
+        s.lan_client = true;
+        let before = s.world.save_to_string();
+        let mut ui = DesktopUi::default();
+        let actions = [
+            Action::Craft(0),
+            Action::Cancel(0),
+            Action::Command(21),
+            Action::Command(37),
+            Action::Command(33),
+        ];
+        for a in actions {
+            ui.dispatch(&mut s, a);
+        }
+        assert!(s.lan_commands.is_empty());
+        s.remote_engineer = Some([0.; 4]);
+        for a in actions {
+            ui.dispatch(&mut s, a);
+        }
+        assert_eq!(s.lan_commands.len(), 5);
+        assert_eq!(s.world.save_to_string(), before);
+        for _ in 0..20 {
+            ui.dispatch(&mut s, Action::Craft(0));
+        }
+        assert_eq!(s.lan_commands.len(), 8);
         assert_eq!(s.world.save_to_string(), before);
     }
 }

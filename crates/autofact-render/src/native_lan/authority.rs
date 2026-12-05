@@ -27,6 +27,11 @@ impl NativeLan {
             };
         }
         match p {
+            Packet::Resync => {
+                self.replication.base = None;
+                self.metrics.resync += 1;
+                Ok(())
+            }
             Packet::Ping(n) => {
                 self.peer.as_ref().unwrap().send(Packet::Pong(n));
                 Ok(())
@@ -122,6 +127,7 @@ pub(super) fn apply_command(s: &mut Session, c: Command) -> bool {
         }
         Command::Demolish { x, y } => s.world.demolish_at(x, y, s.build_mode).is_some(),
         Command::Configure { .. } => super::configuration::apply(s, c),
+        _ => super::inventory::apply(s, c),
     }
 }
 #[cfg(test)]
