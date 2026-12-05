@@ -78,3 +78,24 @@ latencia de entrada. El instrumento también puede habilitarse en el ejecutable 
 de scanout. La mejora del shader modal no implica mejora general de FPS jugando:
 el render del mundo sigue siendo caro en Mesa. Confirmar rendimiento real sin queries
 en GPUs físicas queda separado; no se cambia el límite de 60 FPS ni VSync.
+
+## Contraste con presentación nativa
+
+```sh
+xvfb-run -a --server-args="-screen 0 1920x1440x24" \
+/usr/bin/python3 scripts/dev/profile_hud_native.py \
+target/release/autofact /ruta/vacia/hud-nativo --seconds 12
+```
+
+Mismo binario con selector original/nuevo en ABBA, viewport 1100×820 y fixture pequeña
+no productiva/pausada; cuatro segundos de calentamiento y al menos diez de observación.
+No habilita queries ni `glFinish`; usa el CSV CPU existente y QA de sólo lectura.
+Comprueba fábrica/cámara entre ejecuciones, renderer GL (no fallback CPU) y salida 0
+por la UI. No mezcla sus números con el mundo demo/resolución distintos del banco EGL.
+
+En la corrida de validación Mesa, medianas por cuadro inventario 222–224→202–207 ms,
+ajustes 297–303→261–263 ms; HUD CPU parecido, mejora en agregado HUD GL y no un simple
+traslado a present. Present inventario tuvo pequeñas subidas en una corrida: conservar
+cada p50/p95/p99, no afirmar que todas las etapas mejoran. Sin modal, 73–74→76–77 ms y
+colas variables (incluidas regresiones); no hay ganancia general ni certificación FPS.
+288 escenarios A/B/A EGL (dos resoluciones) no tuvieron diferencias de píxeles.

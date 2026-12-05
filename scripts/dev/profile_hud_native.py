@@ -46,7 +46,7 @@ for case in ['ref-A','opt-A','opt-B','ref-B']:
                 pilot.key('F9');pilot.wait(lambda s:s['screen']=='Playing');pilot.key('space');pilot.wait(lambda s:s['paused'])
                 cases={}
                 for modal in ['playing','inventory','settings']:
-                    if modal=='inventory':pilot.click('Inventory')
+                    if modal=='inventory':pilot.key('i')
                     elif modal=='settings':pilot.key('Escape');pilot.click('System');pilot.click('Settings')
                     pilot.move(500,700);time.sleep(4)
                     first=pilot.state();start=len((dest/'stages.csv').read_text().splitlines())-1
@@ -64,9 +64,14 @@ for case in ['ref-A','opt-A','opt-B','ref-B']:
                     pilot.wait(lambda s:any(h['action']=='Lifecycle(DiscardExit)' for h in s['hits']))
                     pilot.exit_click('Lifecycle(DiscardExit)',proc)
                 assert proc.wait(timeout=20)==0
+                assert 'Renderer: OpenGL 3.3' in (dest/'game.log').read_text(), 'CPU fallback is not a valid GL comparison'
                 results['cases'][case]=cases
                 (out/'comparison.json').write_text(json.dumps(results,ensure_ascii=False,indent=2)+'\n')
                 print(case,{k:v['stages']['frame_total_ms'] for k,v in cases.items()},flush=True)
             finally:
                 if proc.poll() is None:proc.terminate();proc.wait(timeout=20)
+for modal in ['playing','inventory','settings']:
+    states=[c[modal]['initial'] for c in results['cases'].values()]
+    assert len({s['world_signature'] for s in states})==1,'Different factories across runs'
+    assert len({s['camera'] for s in states})==1,'Different cameras across runs'
 print('NATIVE_HUD_ABBA_PASS')
