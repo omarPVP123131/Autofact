@@ -87,9 +87,11 @@ with tempfile.TemporaryDirectory(prefix='autofact-lan-ui-') as tmp:
         guest.shot(OUT/'guest-machine-settings.png')
         # Real inspector controls, one atomic paste, no material copy.
         reveal(guest,'CopyConfiguration',up=True);guest.click('CopyConfiguration')
-        guest.key('Escape');guest.click('Tool(0)')
-        target=next(p for p in guest.state()['construction_probes'] if p['cell']==[14,4])
-        guest.point(*map(int,target['screen']))
+        before_switch=guest.state();host_before=host.state()['world_signature']
+        reveal(guest,'InspectorNeighbor(true)',up=True);guest.click('InspectorNeighbor(true)')
+        guest.wait(lambda s:s.get('inspector_selection')==[14,4])
+        check('guest_inspector_switch_is_local_no_factory_camera_player_or_inventory_change',guest.state()['world_signature']==before_switch['world_signature'] and host.state()['world_signature']==host_before and guest.state()['camera']==before_switch['camera'] and guest.state()['player']==before_switch['player'] and guest.state()['shared_inventory']==before_switch['shared_inventory'])
+        check('guest_inspector_switch_preserves_copied_configuration',guest.state()['copied_configuration']==before_switch['copied_configuration'])
         guest.wait(lambda s:s['lan_selected_settings'].get('3')==0)
         inventory=guest.state()['shared_inventory']
         reveal(guest,'PasteConfiguration');guest.click('PasteConfiguration')

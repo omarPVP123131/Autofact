@@ -250,6 +250,7 @@ impl DesktopUi {
             false,
             0xff8b95a5,
         );
+        self.inspector_navigation(s, c, x, header + 27, inner - 50);
         c.line(x, header + 62, x + inner, header + 63, 0xff30404d);
         let paused = s.machine_info(0) == 1;
         let condition = hud_feedback::condition(&s.world, id);

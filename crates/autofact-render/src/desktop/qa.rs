@@ -431,6 +431,12 @@ impl DesktopUi {
         let placement=self.visible_placement(s).map(|p|format!("{{\"anchor\":[{},{}],\"direction\":{},\"valid\":{},\"reorient\":{},\"blocker\":{},\"reason\":{},\"chip_rect\":{}}}",p.anchor.0,p.anchor.1,qa_json(cardinal(p.dir)),p.result.is_ok(),p.reorient,p.blocker.map(|(x,y)|format!("[{x},{y}]")).unwrap_or("null".into()),qa_json(&super::placement::short_reason(p)),self.placement_chip(s,p).map(|r|{let r=self.physical_rect(r);format!("[{},{},{},{}]",r.x,r.y,r.w,r.h)}).unwrap_or("null".into()))).unwrap_or("null".into());
         let tail = text.rfind('}').unwrap();
         text.insert_str(tail, &format!(",\"placement_feedback\":{placement}"));
+        let selection = s
+            .selected_cell
+            .map(|(x, y)| format!("[{x},{y}]"))
+            .unwrap_or("null".into());
+        let tail = text.rfind('}').unwrap();
+        text.insert_str(tail, &format!(",\"inspector_selection\":{selection}"));
         let path = std::path::Path::new(&dir);
         if let Err(e) = std::fs::create_dir_all(path).and_then(|_| {
             crate::native_storage::write_atomic_bytes(&path.join("state.json"), text.as_bytes())

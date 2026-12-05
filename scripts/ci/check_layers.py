@@ -11,6 +11,7 @@ VIEW_SLICE = (
     'crates/autofact-render/src/desktop/belt_feedback.rs',
     'crates/autofact-render/src/desktop/startup.rs',
     'crates/autofact-render/src/desktop/placement.rs',
+    'crates/autofact-render/src/desktop/inspector_navigation.rs',
 )
 
 APPLICATION_SLICES = ('crates/autofact-render/src/action_feedback.rs', 'crates/autofact-render/src/startup_guide.rs', 'crates/autofact-render/src/placement_preview.rs')

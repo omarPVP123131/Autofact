@@ -3,6 +3,11 @@ use super::*;
 
 impl DesktopUi {
     pub fn dispatch(&mut self, s: &mut Session, a: Action) {
+        // Local selection is independent of host authority and transport dispatch.
+        if let Action::InspectorNeighbor(next) = a {
+            self.inspector_neighbor(s, next);
+            return;
+        }
         if self.lan_action(s, a) {
             return;
         }
@@ -33,6 +38,7 @@ impl DesktopUi {
             | Action::LanConnect
             | Action::LanLeave
             | Action::LanRetry => unreachable!(),
+            Action::InspectorNeighbor(_) => unreachable!(),
             Action::StartupToggle => self.startup.expanded = !self.startup.expanded,
             Action::StartupFocus => self.focus_startup(s),
             Action::AudioMute => self.audio_muted = !self.audio_muted,

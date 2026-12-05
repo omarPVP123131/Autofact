@@ -19,6 +19,13 @@ Ver [foco, audio y LAN](NATIVE_LAN_AUDIO_FOCUS.md) y el
 inversas. Los frontends comparten `Session`; no duplican reglas de producción.
 Los módulos internos no añaden una segunda simulación ni cambian la API pública.
 
+## Navegación local del inspector
+
+`desktop/inspector_navigation` cambia exclusivamente la selección entre anclas
+del mismo tipo; no emite comandos ni depende de transporte. Consulta el mundo
+vigente en cada acción y conserva el portapapeles sin aplicar sus ajustes.
+[Contrato y pruebas](../guides/INSPECTOR_NAVIGATION.md).
+
 ## Construcción contextual de solo lectura
 
 `placement_preview` consulta las reglas de core y localiza el bloqueador;

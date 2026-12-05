@@ -45,6 +45,7 @@ impl DesktopUi {
             false,
             MUTED,
         );
+        self.inspector_navigation(s, c, x, r.y + 60, inner);
         c.line(x, r.y + 90, x + inner, r.y + 90, EDGE);
         let top = r.y + 105;
         let bottom = r.y + r.h - 20;

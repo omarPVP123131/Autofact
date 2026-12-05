@@ -2,6 +2,8 @@
 
 ## Vigente
 
+- [Navegar entre máquinas desde el inspector](guides/INSPECTOR_NAVIGATION.md)
+
 - [Construcción: ayuda mínima contextual](guides/PLACEMENT_FEEDBACK.md)
 
 - [Arranque guiado opcional](guides/STARTUP_GUIDE.md)

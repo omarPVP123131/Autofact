@@ -26,6 +26,9 @@ xvfb-run -a --server-args="-screen 0 1920x1440x24" \
   /usr/bin/python3 scripts/tests/test_native_route_order.py
 ```
 
+`test_native_inspector_navigation.py` valida cambio de selección y pegado explícito
+con eventos OS; `test_native_lan.py` comprueba el mismo flujo como invitado.
+
 También se conservan pilotos funcionales actuales en `scripts/tests/test_native_*.py`:
 HUD, escalado, accesibilidad, atlas, puertos, diagnóstico, guía y construcción.
 `test_native_placement_feedback.py` comprueba la anotación mínima con entrada OS
