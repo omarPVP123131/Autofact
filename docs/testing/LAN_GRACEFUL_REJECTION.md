@@ -32,7 +32,10 @@ El test TCP `finish_half_closes_then_drains_client_until_eof` falló con el cód
 anterior: FIN destruía también la mitad de lectura. Con el cambio, recibe la
 trama final exacta, conserva el worker, drena bytes tardíos y termina al EOF del
 cliente. Otro test exige que el cliente que no cierre deje de retener el worker.
-Las 17 pruebas de red y las dos de disrupción LAN pasaron localmente.
+Las primeras 17 pruebas de red y las dos de disrupción LAN pasaron localmente.
+Un tercer test inyecta bytes de una trama completa seguidos de un aborto en el
+mismo lote de lectura: comprueba que el motivo final se puede decodificar antes
+de propagar el error. Con él, las **18 pruebas de red** pasan localmente.
 
 Esto demuestra el defecto de cierre y su corrección en el contrato local; el
 mecanismo exacto de Winsock no se demuestra en Linux. **La corrección del fallo

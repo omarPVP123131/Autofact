@@ -9,11 +9,12 @@ fn finish_half_closes_then_drains_client_until_eof() {
     raw.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
     let (stream, _) = listener.accept().unwrap();
     let peer = Peer::accepted(stream);
-    // Client bytes are intentionally not valid application frames: after final
-    // rejection no more commands may execute or prevent orderly TCP shutdown.
+    // Queued client traffic must not prevent delivery of the final rejection.
     let final_packet = Packet::Error("Fábrica supera el máximo".into());
     assert!(peer.finish(final_packet.clone()));
-    raw.write_all(&[0xff; 32]).unwrap();
+    let hello = protocol::encode(&Packet::Hello(1)).unwrap();
+    raw.write_all(&(hello.len() as u32).to_le_bytes()).unwrap();
+    raw.write_all(&hello).unwrap();
     let mut data = Vec::new();
     raw.read_to_end(&mut data).unwrap(); // EOF must be FIN, not a reset.
     assert!(data.len() >= 4);
@@ -25,7 +26,7 @@ fn finish_half_closes_then_drains_client_until_eof() {
         "A graceful FIN must retain the read half until client EOF"
     );
     assert!(!peer.send(Packet::Hello(1)), "finish forbids later sends");
-    raw.write_all(&[0x55; 64]).unwrap(); // late bytes must be drained, not parsed.
+    raw.write_all(&[0x55; 64]).unwrap(); // Invalid late bytes must be drained, not parsed.
     raw.shutdown(Shutdown::Write).unwrap();
     let start = Instant::now();
     while peer.alive() {

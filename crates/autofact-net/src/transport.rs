@@ -11,6 +11,9 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+#[path = "transport_read.rs"]
+mod read_batch;
+
 pub struct Peer {
     tx: SyncSender<Packet>,
     rx: Receiver<Result<Packet, String>>,
@@ -85,28 +88,12 @@ impl Peer {
                             Err(e) => return Err(e.to_string()),
                         }
                     }
-                    let mut bytes = [0u8; 16384];
-                    for _ in 0..if eof { 0 } else { 4 } {
-                        match stream.read(&mut bytes) {
-                            Ok(0) => {
-                                eof = true;
-                                break;
-                            }
-                            Ok(n) => {
-                                stats.rx.fetch_add(n as u64, Ordering::Relaxed);
-                                seen = Instant::now();
-                                if input.len() + n > MAX_FRAME * 2 + 8 {
-                                    return Err("Buffer LAN excedido".into());
-                                }
-                                input.extend(&bytes[..n])
-                            }
-                            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => break,
-                            Err(e) => {
-                                // Preserve complete frames preceding a reset in this read batch.
-                                read_error = Some(e.to_string());
-                                eof = true;
-                                break;
-                            }
+                    if !eof {
+                        let received = stats.rx.load(Ordering::Relaxed);
+                        read_error = read_batch::batch(&mut stream, &mut input, &stats)?;
+                        eof = read_error.is_some();
+                        if stats.rx.load(Ordering::Relaxed) != received {
+                            seen = Instant::now();
                         }
                     }
                     if closing.load(Ordering::Relaxed) {
