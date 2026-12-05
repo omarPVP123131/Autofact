@@ -1,0 +1,21 @@
+# Documentación
+
+## Vigente
+
+- [Compilar y ejecutar](guides/BUILD.md)
+- [Arquitectura y límites de responsabilidad](architecture/ARCHITECTURE.md)
+- [Auditoría de estructura y deuda restante](architecture/REPOSITORY_AUDIT.md)
+- [Pruebas y pilotos](testing/README.md)
+- [Herramientas de desarrollo](development/TOOLS.md)
+- [GitHub y respaldo real de Git](development/GITHUB.md)
+- [Mantenimiento](development/MAINTENANCE.md)
+- [Contribuir](CONTRIBUTING.md)
+- [Licencias de terceros](legal/THIRD_PARTY_NOTICES.md)
+
+## Diseño e historia
+
+[Diseño de producto](../design/README.md) vive separado de la documentación técnica.
+`history/` conserva notas de versiones, decisiones y resultados antiguos; sus
+comandos no son interfaces de desarrollo actuales ni prueban que el CI actual pase.
+Las herramientas de empaquetado de versiones congeladas no se mantienen en paralelo:
+recuperar el commit original si se necesita reproducir una entrega antigua.

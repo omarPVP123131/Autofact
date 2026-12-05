@@ -22,21 +22,22 @@ jobs:
           python-version: '3.12'
       - name: Window and software OpenGL dependencies
         run: sudo apt-get update && sudo apt-get install -y libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxkbcommon-dev libwayland-dev libegl1-mesa-dev libgl1-mesa-dev xvfb xdotool x11-xserver-utils python3-pil
-      - run: python3 scripts/check_repository.py
-      - run: python3 scripts/test_repository_tools.py
+      - run: python3 scripts/ci/check_layout.py
+      - run: python3 scripts/ci/check_repository.py
+      - run: python3 scripts/ci/test_repository_tools.py
       - run: cargo fmt --all -- --check
       - run: cargo test --workspace --locked
       - run: cargo build --release -p autofact-game --locked
       - name: Generate current deterministic replay (no archived evidence)
         run: |
-          python3 scripts/functional_cases.py
-          python3 scripts/prepare_windows_replay.py --platform linux
+          python3 scripts/tests/functional_cases.py
+          python3 scripts/tests/prepare_windows_replay.py --platform linux
           cargo run -p autofact-render --example functional_audit --locked -- pruebas-windows/replay-linux
           cargo run -p autofact-render --example parity_trace --locked -- pruebas-windows/traza-linux
       - name: Native lifecycle on isolated display
-        run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/test_native_desktop.py
+        run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_desktop.py
       - name: Current construction and belt OS-input regression
-        run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/test_native_route_order.py
+        run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_route_order.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -47,7 +48,7 @@ jobs:
             target/release/autofact
             LICENSE-MIT
             LICENSE-APACHE
-            THIRD_PARTY_NOTICES.md
+            docs/legal/THIRD_PARTY_NOTICES.md
             crates/autofact-render/ui-assets/FONT-LICENSE.txt
             vendor/minifb/LICENSE*
             pruebas-nativas/
@@ -78,20 +79,21 @@ jobs:
         run: |
           if ($PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1) { throw 'Expected Windows PowerShell 5.1' }
           $PSVersionTable
-      - run: python scripts/check_repository.py
-      - run: python scripts/test_repository_tools.py
+      - run: python scripts/ci/check_layout.py
+      - run: python scripts/ci/check_repository.py
+      - run: python scripts/ci/test_repository_tools.py
       - run: cargo fmt --all -- --check
       - run: cargo test --workspace --locked
       - run: cargo build --release -p autofact-game --locked
       - name: Actual Win32 HWND and close-event probe
         run: cargo run -p autofact-render --example windows_window_probe --locked
       - name: Actual Windows CPU lifecycle and isolated persistence
-        run: ./scripts/test_windows_native.ps1 -Executable target/release/autofact.exe
+        run: ./scripts/tests/test_windows_native.ps1 -Executable target/release/autofact.exe
       - name: Generate current replay on native MSVC Windows
         run: |
-          python scripts/functional_cases.py
+          python scripts/tests/functional_cases.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/prepare_windows_replay.py --platform windows
+          python scripts/tests/prepare_windows_replay.py --platform windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo run -p autofact-render --example functional_audit --locked -- pruebas-windows/replay-windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -107,7 +109,7 @@ jobs:
             target/release/autofact.exe
             LICENSE-MIT
             LICENSE-APACHE
-            THIRD_PARTY_NOTICES.md
+            docs/legal/THIRD_PARTY_NOTICES.md
             crates/autofact-render/ui-assets/FONT-LICENSE.txt
             vendor/minifb/LICENSE*
             pruebas-windows/windows-real/
@@ -133,8 +135,8 @@ jobs:
         with:
           name: replay-windows
           path: pruebas-windows
-      - run: python3 scripts/functional_cases.py
-      - run: python3 scripts/compare_current_replays.py
+      - run: python3 scripts/tests/functional_cases.py
+      - run: python3 scripts/ci/compare_current_replays.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

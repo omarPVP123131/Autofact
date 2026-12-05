@@ -1,0 +1,53 @@
+# Pruebas vigentes
+
+Ejecutar desde la raíz. No requieren resultados históricos descargados.
+
+```sh
+python3 scripts/ci/check_layout.py
+python3 scripts/ci/check_repository.py
+python3 scripts/ci/test_repository_tools.py
+cargo fmt --all -- --check
+cargo test --workspace --locked
+cargo build --release -p autofact-game --locked
+```
+
+Los verificadores Python requieren 3.11+ (`tomllib`).
+
+## Ventanas Linux aisladas
+
+Después del build release, con Xvfb, Mesa, xdotool y Pillow instalados:
+
+```sh
+xvfb-run -a --server-args="-screen 0 1920x1440x24" \
+  env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 \
+  /usr/bin/python3 scripts/tests/test_native_desktop.py
+xvfb-run -a --server-args="-screen 0 1920x1440x24" \
+  env LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 \
+  /usr/bin/python3 scripts/tests/test_native_route_order.py
+```
+
+También se conservan pilotos funcionales actuales en `scripts/tests/test_native_*.py`:
+HUD, escalado, accesibilidad, atlas, puertos, diagnóstico, guía y construcción.
+Los resultados se generan fuera de las fuentes, en rutas ignoradas `pruebas-*`.
+
+## Windows nativo
+
+En Windows PowerShell 5.1, tras compilar MSVC:
+
+```powershell
+./scripts/tests/test_windows_native.ps1 -Executable target/release/autofact.exe
+```
+
+Usa datos temporales aislados, conserva el cacheo del handle del proceso y exige
+ExitCode 0. Comprueba el ciclo de vida CPU/Win32, no el rendimiento de OpenGL físico.
+
+## Replay y refactorizaciones
+
+`scripts/tests/functional_cases.py` genera 24 escenarios/186 checkpoints sintéticos.
+`prepare_windows_replay.py` prepara el replay para cada plataforma. El CI compara
+las salidas actuales con `scripts/ci/compare_current_replays.py`; no las confunde
+con la referencia histórica web ni considera igualdad sinónimo de corrección total.
+
+`cargo run -p autofact-render --example scene_snapshot -- /ruta/vacia` genera
+paquetes 3D, radar, guardado y píxeles Canvas en 60 casos deterministas para comparar
+antes/después. Son datos sintéticos; no abre una ventana ni mide GPU física.

@@ -41,15 +41,6 @@ token.json
 /respaldos/
 /verification/
 /crates/autofact-render/verification/gpu/
-/diseno/hud-r9/evidencia/
-/diseno/hud-r9/windows-ab/evidencia/
-/diseno/hud-r9/windows-ab/BUILD_PAIR.json
-/diseno/hud-r9/windows-ab/ESTADO.json
-/diseno/hud-r9/windows-ab/RECIBO_*.json
-/diseno/hud-r9/windows-ab/NOTAS_PREPARACION.md
-/diseno/RECIBOS*.json
-/diseno/DIAGNOSTICO*.json
-/diseno/RESULTADO*.json
 *.log
 *.tmp
 *.bak
@@ -92,8 +83,3 @@ id_ed25519.*
 .npmrc
 .pypirc
 /backup/
-/diseno/AUDITORIA_HISTORIAL_GIT.json
-/diseno/hud-r9/RESULTADO.json
-/diseno/referencias-industriales/DIRECCION_INDUSTRIAL.html
-
-/scripts/validar_perfil_pc_recibido.py
