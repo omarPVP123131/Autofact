@@ -211,16 +211,46 @@ fn invalid_mesh_index_never_produces_a_rejection_bound() {
     assert!(local_envelope(&lib, MESH_COUNT).is_none());
 }
 
+fn position_shader_fingerprint(shader: &str) -> u64 {
+    // Git Windows checkout may use CRLF. Normalize only that representation;
+    // do not trim whitespace, comments, standalone CR or actual shader edits.
+    shader
+        .replace("\r\n", "\n")
+        .bytes()
+        .fold(0xcbf29ce484222325u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+        })
+}
+
 #[test]
 fn position_reference_requires_review_when_vertex_shader_changes() {
     let shader = include_str!("../shaders/mesh3d.vert.glsl");
     // Change-detection gate, not a security hash. Review the position model, apron
     // lowering, cargo special pitch and padding before updating this fingerprint.
-    let fingerprint = shader.bytes().fold(0xcbf29ce484222325u64, |h, b| {
-        (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
-    });
+    let fingerprint = position_shader_fingerprint(shader);
     assert_eq!(
         fingerprint, 0x4ce70bd3797654df,
         "Vertex shader changed: review geometric contracts before accepting"
+    );
+}
+
+#[test]
+fn position_fingerprint_normalizes_crlf_but_still_detects_shader_edits() {
+    let lf = include_str!("../shaders/mesh3d.vert.glsl").replace("\r\n", "\n");
+    let crlf = lf.replace('\n', "\r\n");
+    assert_eq!(position_shader_fingerprint(&lf), 0x4ce70bd3797654df);
+    assert_eq!(
+        position_shader_fingerprint(&lf),
+        position_shader_fingerprint(&crlf)
+    );
+    let edited = lf.replacen("0.078", "0.079", 1);
+    assert_ne!(edited, lf, "Regression mutation must change the shader");
+    assert_ne!(
+        position_shader_fingerprint(&lf),
+        position_shader_fingerprint(&edited)
+    );
+    assert_ne!(
+        position_shader_fingerprint(&lf),
+        position_shader_fingerprint(&(lf + "\r"))
     );
 }
