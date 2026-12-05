@@ -7,6 +7,7 @@ pub(crate) mod inventory;
 mod metrics;
 mod recovery;
 mod replication;
+mod safety;
 use crate::{FrameInput, HudConfig, Session};
 use autofact_net::{
     discovery::{Advertiser, Scanner},
@@ -24,6 +25,9 @@ pub(crate) struct NativeLan {
     guest: Option<Box<Session>>,
     backup: Option<Box<Session>>,
     ready: bool,
+    closing: Option<safety::Closing>,
+    pending: std::collections::BTreeSet<u64>,
+    unconfirmed: usize,
     motion: interpolation::RemoteMotion,
     metrics: metrics::Metrics,
     replication: replication::Replication,
@@ -53,6 +57,9 @@ impl Default for NativeLan {
             guest: None,
             backup: None,
             ready: false,
+            closing: None,
+            pending: Default::default(),
+            unconfirmed: 0,
             motion: Default::default(),
             metrics: Default::default(),
             replication: Default::default(),
@@ -117,12 +124,16 @@ impl NativeLan {
         next.cam = s.cam;
         next.canvas_hotbar_enabled = false;
         next.lan_client = true;
+        s.lan_commands.clear();
+        self.pending.clear();
+        self.unconfirmed = 0;
         self.backup = Some(Box::new(std::mem::replace(s, next)));
         self.peer = Some(Peer::connect(addr));
         self.endpoint = Some(addr);
         self.reset_probe();
         self.reset_replication();
         self.connected = Instant::now();
+        self.replication.begin_recovery();
         self.ready = false;
         self.seq = 0;
         self.last_seq = 0;
@@ -132,6 +143,10 @@ impl NativeLan {
         Ok(())
     }
     pub fn leave(&mut self, s: &mut Session) {
+        self.unconfirmed = self.pending.len();
+        self.pending.clear();
+        self.closing = None;
+        s.lan_commands.clear();
         self.peer = None;
         self.listener = None;
         self.advertiser = None;
@@ -143,8 +158,13 @@ impl NativeLan {
         s.remote_engineer = None;
         if let Some(old) = self.backup.take() {
             *s = *old;
+            s.lan_commands.clear();
         }
-        self.status = "LAN desconectada · partida local restaurada".into();
+        self.status = if self.unconfirmed > 0 {
+            format!("LAN desconectada · {} acción(es) sin confirmar; revisa al anfitrión antes de repetir",self.unconfirmed)
+        } else {
+            "LAN desconectada · partida local restaurada".into()
+        };
     }
     pub fn before_frame(&mut self, s: &mut Session, dt: f32) {
         if let Some(a) = &self.advertiser {
@@ -152,6 +172,10 @@ impl NativeLan {
         }
         if let Some(scan) = &mut self.scanner {
             scan.poll()
+        }
+        if self.closing.is_some() {
+            self.poll_closing(s);
+            return;
         }
         if self.listener.is_some() && self.peer.is_none() {
             if let Ok((stream, addr)) = self.listener.as_ref().unwrap().accept() {
@@ -203,24 +227,32 @@ impl NativeLan {
         if self.peer.as_ref().is_some_and(|p| !p.alive()) {
             failure.get_or_insert("Conexión LAN cerrada".into());
         }
+        if !self.hosting() && self.replication.expired() {
+            failure = Some(
+                "Recuperación LAN agotada: no llegó un mundo válido; reintenta la conexión".into(),
+            );
+        }
         if let Some(e) = failure {
             if self.hosting() {
-                self.peer = None;
-                self.guest = None;
-                s.remote_engineer = None;
-                self.ready = false;
-                self.movement = (0., 0.);
+                self.reject_peer(s, e);
             } else {
                 self.leave(s);
+                self.status = if self.unconfirmed > 0 {
+                    format!(
+                        "{e} · {} acción(es) sin confirmar; revisa al anfitrión antes de repetir",
+                        self.unconfirmed
+                    )
+                } else {
+                    e
+                };
+                s.set_status(self.status.clone());
             }
-            self.status = e.clone();
-            s.set_status(format!("LAN: {e}"));
             return;
         }
         if let Some(p) = &self.peer {
             self.metrics.sample(p);
         }
-        if !self.hosting() && self.ready {
+        if !self.hosting() && self.ready && !self.replication.waiting {
             s.remote_engineer = self.motion.advance(dt).map(remote);
         }
         if self.hosting() && self.ready {
@@ -234,12 +266,7 @@ impl NativeLan {
         if self.hosting() {
             if self.last_send.elapsed() >= Duration::from_millis(100) {
                 if let Err(e) = self.send_snapshot(s) {
-                    self.status = e;
-                    s.set_status(self.status.clone());
-                    self.peer = None;
-                    self.guest = None;
-                    s.remote_engineer = None;
-                    self.ready = false;
+                    self.reject_peer(s, e);
                 }
             }
         } else {
@@ -271,5 +298,7 @@ mod tests;
 
 #[cfg(test)]
 mod configuration_tests;
+#[cfg(test)]
+mod disruption_tests;
 #[cfg(test)]
 mod recovery_tests;

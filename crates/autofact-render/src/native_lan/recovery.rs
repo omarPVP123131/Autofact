@@ -17,23 +17,24 @@ impl NativeLan {
                 if self.ready { 2 } else { 1 }
             )
         } else if let Some(addr) = self.endpoint {
-            let state = if self.active() {
-                if self.tick > 0 {
-                    "conectado · 2/2"
-                } else if self.ready {
-                    "sincronizando"
-                } else {
-                    "conectando"
-                }
-            } else {
-                "desconectado"
-            };
+            let state = self.sync_state();
             match self.latency_ms {
-                Some(ms) if self.active() => format!("{addr} · 2/2 · RTT {ms} ms"),
+                Some(ms) if self.active() => format!("{addr} · {state} · RTT {ms} ms"),
                 _ => format!("{addr} · {state}"),
             }
         } else {
             "LAN · 2 ingenieros · solo red de confianza".into()
+        }
+    }
+    pub fn sync_state(&self) -> &'static str {
+        if !self.active() {
+            "Desconectado"
+        } else if !self.ready {
+            "Conectando"
+        } else if !self.hosting() && (self.replication.waiting || self.tick == 0) {
+            "Recuperando mundo"
+        } else {
+            "Listo"
         }
     }
     pub(super) fn reset_probe(&mut self) {

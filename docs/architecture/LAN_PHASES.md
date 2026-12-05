@@ -31,3 +31,27 @@ La optimización mantiene el guardado v11 y la autoridad de simulación:
 No se promete menor CPU total ni menor tráfico por este cambio. La serialización
 host y la aplicación/verificación de parches siguen existiendo; las fábricas
 produciendo pueden modificar tantas líneas que el full sea mejor que el delta.
+
+## Fase 2 — recuperación sin replay
+
+La UI distingue `Conectando`, `Recuperando mundo` y `Listo`, incluyendo RTT sin
+ocultar el estado. Un handshake no basta para estar listo: hay que publicar una
+réplica canónica válida. Al perder la base, se limpian acciones de UI y se suspenden
+operaciones/movimiento hasta instalar un full de recuperación o descendiente
+verificado. Un resultado de parser antiguo no puede finalizar esa recuperación.
+Se conserva la fábrica visible y el slot local; no se ejecutan ticks invitados.
+El plazo de recuperación es 10 s; después se restaura la sesión local y queda el
+reintento explícito, nunca automático.
+
+Se registran hasta 32 secuencias de acciones sin confirmar; solo un ACK pendiente
+puede confirmarlas. Desconectar descarta la cola, retira el parser y explica las
+acciones sin confirmar. Reintentar toma un mundo nuevo y nunca reproduce pedidos.
+Esto NO garantiza exactly-once entre conexiones: si el host ejecutó antes del
+corte pero se perdió el ACK, se debe revisar el mundo antes de repetir manualmente.
+
+Contratos TCP cortan antes de ejecutar y después de ejecutar/antes de observar ACK
+para construcción, crafting y recogida (seis casos). Verifican que reintentar no
+repite, no crea acciones diferidas y conserva el slot local. Otro contrato usa
+40.000 cintas para exceder realmente 1 MiB: el host explica tamaño/límite, drena un
+Error antes de cerrar con plazo de 2 s y mantiene su fábrica/anuncio disponibles.
+Si la conexión ya está rota no se promete entregar ese último mensaje.

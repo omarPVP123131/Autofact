@@ -387,6 +387,11 @@ impl DesktopUi {
         );
 
         let tail = text.rfind('}').unwrap();
+        text.insert_str(
+            tail,
+            &format!(",\"lan_sync_state\":{}", qa_json(self.lan.sync_state())),
+        );
+        let tail = text.rfind('}').unwrap();
         text.insert_str(tail, &format!(",\"focus_ready\":{}", self.focus_ready));
         let path = std::path::Path::new(&dir);
         if let Err(e) = std::fs::create_dir_all(path).and_then(|_| {

@@ -5,7 +5,7 @@ impl NativeLan {
         match p {
             Packet::Hello(v) if v == VERSION && !self.ready => {
                 self.ready = true;
-                self.status = "LAN · invitado · 2/2 ingenieros".into();
+                self.status = "LAN · Recuperando mundo · esperando réplica válida".into();
                 Ok(())
             }
             Packet::Snapshot {
@@ -16,7 +16,14 @@ impl NativeLan {
                 costs,
                 world,
             } if self.ready => {
-                if tick >= self.tick {
+                if tick > self.tick
+                    && self
+                        .replication
+                        .base
+                        .as_ref()
+                        .is_none_or(|(base, _)| tick > *base)
+                {
+                    self.replication.recovery_full(tick);
                     self.install_world(s, tick, host, guest, paused, costs, world)?;
                     self.metrics.full += 1;
                 }
@@ -40,7 +47,10 @@ impl NativeLan {
             Packet::Hello(_) => Err(format!(
                 "Protocolo LAN incompatible; ambos deben usar versión {VERSION}"
             )),
-            Packet::Ack { ok, .. } if self.ready => {
+            Packet::Ack { seq, ok } if self.ready => {
+                if !self.pending.remove(&seq) {
+                    return Ok(());
+                }
                 if ok {
                     s.emit_sfx(2);
                     s.set_status("Acción LAN confirmada por el anfitrión");
@@ -58,7 +68,11 @@ impl NativeLan {
     pub(super) fn send_client(&mut self, s: &mut Session, input: &FrameInput) {
         // Camera-relative controls are transformed to world axes before transmission.
         if self.last_send.elapsed() >= Duration::from_millis(40) {
-            let (mut x, mut y) = (input.move_x, input.move_y);
+            let (mut x, mut y) = if s.remote_engineer.is_some() {
+                (input.move_x, input.move_y)
+            } else {
+                (0., 0.)
+            };
             if s.cam.projection == crate::Projection::Orbit3D {
                 let (sin, cos) = s.cam.yaw.sin_cos();
                 (x, y) = (x * cos - y * sin, x * sin + y * cos);
@@ -80,6 +94,10 @@ impl NativeLan {
             return;
         }
         for c in std::mem::take(&mut s.lan_commands) {
+            if self.pending.len() >= 32 {
+                s.set_status("LAN: 32 acciones sin confirmar; espera y revisa antes de repetir");
+                break;
+            }
             self.seq = self.seq.wrapping_add(1);
             if !self.peer.as_ref().is_some_and(|p| {
                 p.send(Packet::Request {
@@ -89,6 +107,8 @@ impl NativeLan {
             }) {
                 s.set_status("Cola LAN llena: la acción no se reenvía; revisa y repite");
                 break;
+            } else {
+                self.pending.insert(self.seq);
             }
         }
     }

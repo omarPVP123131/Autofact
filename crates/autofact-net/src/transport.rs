@@ -16,6 +16,7 @@ pub struct Peer {
     rx: Receiver<Result<Packet, String>>,
     alive: Arc<AtomicBool>,
     counters: Arc<crate::metrics::Counters>,
+    finishing: Arc<AtomicBool>,
 }
 impl Peer {
     pub fn connect(addr: SocketAddr) -> Self {
@@ -31,6 +32,8 @@ impl Peer {
         let flag = alive.clone();
         let counters = Arc::new(crate::metrics::Counters::default());
         let stats = counters.clone();
+        let finishing = Arc::new(AtomicBool::new(false));
+        let closing = finishing.clone();
         thread::spawn(move || {
             let result = (|| {
                 let mut stream = open().map_err(|e| e.to_string())?;
@@ -38,6 +41,7 @@ impl Peer {
                 let _ = stream.set_nodelay(true);
                 let (mut input, mut output) = (Vec::new(), Vec::new());
                 let mut written = 0;
+                let mut eof = false;
                 let mut seen = Instant::now();
                 while flag.load(Ordering::Relaxed) {
                     if output.is_empty() {
@@ -48,6 +52,7 @@ impl Peer {
                                 output.extend(b)
                             }
                             Err(TryRecvError::Disconnected) => break,
+                            Err(TryRecvError::Empty) if closing.load(Ordering::Relaxed) => break,
                             _ => {}
                         }
                     }
@@ -68,9 +73,12 @@ impl Peer {
                         }
                     }
                     let mut bytes = [0u8; 16384];
-                    for _ in 0..4 {
+                    for _ in 0..if eof { 0 } else { 4 } {
                         match stream.read(&mut bytes) {
-                            Ok(0) => return Err("Conexión LAN cerrada".into()),
+                            Ok(0) => {
+                                eof = true;
+                                break;
+                            }
                             Ok(n) => {
                                 stats.rx.fetch_add(n as u64, Ordering::Relaxed);
                                 seen = Instant::now();
@@ -104,6 +112,15 @@ impl Peer {
                             Err(_) => return Ok(()),
                         }
                     }
+                    // EOF may arrive in the same read batch as the final complete frame.
+                    // Drain that frame before reporting closure, including under channel pressure.
+                    if eof
+                        && (input.len() < 4
+                            || u32::from_le_bytes(input[..4].try_into().unwrap()) as usize + 4
+                                > input.len())
+                    {
+                        return Err("Conexión LAN cerrada".into());
+                    }
                     if seen.elapsed() > Duration::from_secs(6) {
                         return Err("Sin respuesta LAN durante 6 segundos".into());
                     }
@@ -121,9 +138,13 @@ impl Peer {
             rx,
             alive,
             counters,
+            finishing,
         }
     }
     pub fn send(&self, p: Packet) -> bool {
+        if self.finishing.load(Ordering::Relaxed) {
+            return false;
+        }
         match self.tx.try_send(p) {
             Ok(()) => true,
             Err(mpsc::TrySendError::Full(_)) => {
@@ -132,6 +153,14 @@ impl Peer {
             }
             Err(_) => false,
         }
+    }
+    /// Graceful final frame; caller must retain Peer until alive=false or a deadline.
+    pub fn finish(&self, p: Packet) -> bool {
+        if !self.send(p) {
+            return false;
+        }
+        self.finishing.store(true, Ordering::Relaxed);
+        true
     }
     pub fn traffic(&self) -> crate::Traffic {
         self.counters.snapshot()
@@ -216,6 +245,36 @@ mod hostile_tests {
             }
             assert!(start.elapsed() < Duration::from_secs(2));
             thread::sleep(Duration::from_millis(2));
+        }
+    }
+}
+
+#[cfg(test)]
+mod eof_tests {
+    use super::*;
+    #[test]
+    fn complete_final_error_survives_coalesced_tcp_eof() {
+        for _ in 0..32 {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let mut raw = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+            let (s, _) = listener.accept().unwrap();
+            let body = protocol::encode(&Packet::Error("Fábrica supera límite".into())).unwrap();
+            raw.write_all(&(body.len() as u32).to_le_bytes()).unwrap();
+            raw.write_all(&body).unwrap();
+            raw.shutdown(std::net::Shutdown::Both).unwrap();
+            let peer = Peer::accepted(s);
+            let t = Instant::now();
+            loop {
+                if let Some(result) = peer.poll() {
+                    assert_eq!(
+                        result.unwrap(),
+                        Packet::Error("Fábrica supera límite".into())
+                    );
+                    break;
+                }
+                assert!(t.elapsed() < Duration::from_secs(5));
+                thread::sleep(Duration::from_millis(1));
+            }
         }
     }
 }

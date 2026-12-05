@@ -5,6 +5,8 @@ pub(super) struct Replication {
     full_at: Instant,
     pub(super) waiting: bool,
     decoder: Option<crate::native_replica::Decoder>,
+    waiting_since: Option<Instant>,
+    waiting_tick: u64,
 }
 impl Default for Replication {
     fn default() -> Self {
@@ -13,6 +15,24 @@ impl Default for Replication {
             full_at: Instant::now(),
             waiting: false,
             decoder: None,
+            waiting_since: None,
+            waiting_tick: u64::MAX,
+        }
+    }
+}
+impl Replication {
+    pub(super) fn begin_recovery(&mut self) {
+        self.waiting = true;
+        self.waiting_since = Some(Instant::now());
+        self.waiting_tick = u64::MAX;
+    }
+    pub(super) fn expired(&self) -> bool {
+        self.waiting_since
+            .is_some_and(|t| t.elapsed() > Duration::from_secs(10))
+    }
+    pub(super) fn recovery_full(&mut self, tick: u64) {
+        if self.waiting && self.waiting_tick == u64::MAX {
+            self.waiting_tick = tick;
         }
     }
 }
@@ -30,7 +50,7 @@ impl NativeLan {
         let guest = pose(self.guest.as_ref().ok_or("Falta ingeniero LAN")?);
         let paused = s.paused;
         let costs = s.build_mode == crate::BuildMode::Cost;
-        let full_size = autofact_net::protocol::snapshot_size(world.len())?;
+        let full_size = autofact_net::protocol::snapshot_size(world.len()).map_err(|_|format!("LAN no disponible: fábrica de {} B supera el máximo de {} B de texto; reduce el mapa antes de reintentar. La fábrica local sigue intacta",world.len(),autofact_net::MAX_FRAME-autofact_net::protocol::SNAPSHOT_HEADER))?;
         let mut chosen = None;
         let mut bytes = full_size;
         if self.replication.full_at.elapsed() < Duration::from_secs(2) {
@@ -128,7 +148,10 @@ impl NativeLan {
             self.metrics.parse_skipped += 1;
         }
         self.tick = f.tick;
-        self.replication.waiting = false;
+        if self.replication.waiting && f.tick >= self.replication.waiting_tick {
+            self.replication.waiting = false;
+            self.replication.waiting_since = None;
+        }
         s.paused = f.paused;
         s.build_mode = if f.costs {
             crate::BuildMode::Cost
@@ -142,7 +165,14 @@ impl NativeLan {
         }
         install(s, f.guest);
         self.motion.push(f.host);
-        s.remote_engineer = self.motion.advance(0.).map(remote);
+        s.remote_engineer = if self.replication.waiting {
+            None
+        } else {
+            self.motion.advance(0.).map(remote)
+        };
+        if !self.replication.waiting {
+            self.status = "LAN · Listo · invitado 2/2".into();
+        }
         self.metrics.handoff_us = started.elapsed().as_micros();
         Ok(())
     }
@@ -157,7 +187,13 @@ impl NativeLan {
         costs: bool,
         patch: autofact_net::delta::Patch,
     ) -> Result<(), String> {
-        if tick <= self.tick {
+        if tick <= self.tick
+            || self
+                .replication
+                .base
+                .as_ref()
+                .is_some_and(|(t, _)| tick <= *t)
+        {
             return Ok(());
         }
         let world = self
@@ -172,9 +208,31 @@ impl NativeLan {
         } else if !self.replication.waiting
             && self.peer.as_ref().is_some_and(|p| p.send(Packet::Resync))
         {
-            self.replication.waiting = true;
+            self.replication.base = None;
+            self.replication.begin_recovery();
+            s.remote_engineer = None;
+            s.lan_commands.clear();
+            self.status = "LAN · Recuperando mundo · acciones suspendidas".into();
             self.metrics.resync += 1;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod recovery_state_tests {
+    use super::*;
+    #[test]
+    fn old_decode_does_not_clear_recovery_and_deadline_is_bounded() {
+        let mut r = Replication::default();
+        r.begin_recovery();
+        assert!(r.waiting);
+        assert!(!r.expired());
+        r.recovery_full(10);
+        assert_eq!(r.waiting_tick, 10);
+        r.recovery_full(11);
+        assert_eq!(r.waiting_tick, 10);
+        r.waiting_since = Some(Instant::now() - Duration::from_secs(11));
+        assert!(r.expired());
     }
 }
