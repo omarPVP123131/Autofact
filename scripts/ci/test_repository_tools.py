@@ -115,5 +115,18 @@ class CurrentReplayTests(unittest.TestCase):
             compare(self.root, self.cases)
 
 
+class PublicationAssetTests(unittest.TestCase):
+    def test_unused_web_atlas_copies_do_not_return_and_canonical_inputs_remain(self):
+        from check_repository import RETIRED_ASSET_COPIES
+        source = (ROOT / "crates/autofact-assets/src/lib.rs").read_text()
+        ignored = (ROOT / ".gitignore").read_text().splitlines()
+        for name in RETIRED_ASSET_COPIES:
+            atlas = Path(name).name
+            self.assertFalse((ROOT / name).exists(), name)
+            self.assertTrue((ROOT / "crates/autofact-assets/sprites" / atlas).is_file())
+            self.assertIn(f'include_bytes!("../sprites/{atlas}")', source)
+            self.assertIn("/" + name, ignored)
+
+
 if __name__ == "__main__":
     unittest.main()

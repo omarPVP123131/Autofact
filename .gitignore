@@ -58,6 +58,9 @@ token.json
 *.wasm
 
 # Generated web entry point; retain template, shaders, fonts and sprite inputs.
+# Retired, unused web copies; canonical embedded inputs stay in autofact-assets/sprites.
+/crates/autofact-web/static/sprites/atlas3d_albedo.png
+/crates/autofact-web/static/sprites/atlas3d_normal.png
 /crates/autofact-web/static/index.html
 /jugar_autofact.html
 

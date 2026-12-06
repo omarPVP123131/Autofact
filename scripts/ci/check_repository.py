@@ -9,6 +9,10 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+RETIRED_ASSET_COPIES = {
+    "crates/autofact-web/static/sprites/atlas3d_albedo.png",
+    "crates/autofact-web/static/sprites/atlas3d_normal.png",
+}
 
 
 def main():
@@ -35,7 +39,7 @@ def main():
         if not path.is_file():
             problems.append(f"Missing file: {name}")
             continue
-        if (forbidden_parts & set(rel.parts) or rel.name in {"id_rsa", "id_ed25519", ".netrc", ".npmrc", ".pypirc"} or path.suffix.lower() in forbidden_suffixes
+        if (name in RETIRED_ASSET_COPIES or forbidden_parts & set(rel.parts) or rel.name in {"id_rsa", "id_ed25519", ".netrc", ".npmrc", ".pypirc"} or path.suffix.lower() in forbidden_suffixes
                 or rel.name == ".env" or rel.name.startswith(".env.") and rel.name != ".env.example"):
             problems.append(f"Unwanted publication input: {name}")
         if path.stat().st_size > 10 * 1024 * 1024:
