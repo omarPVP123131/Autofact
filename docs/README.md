@@ -2,6 +2,8 @@
 
 ## Vigente
 
+- [Salida a alpha/beta: alcance, pendientes y control de fábrica ampliada](development/ALPHA_BETA_READINESS.md)
+
 - [Reparar transportadores sin perder la carga](guides/DEMOLITION_CARGO.md)
 
 - [Recoger desde el inspector con G y primera fábrica](guides/INSPECTOR_COLLECTION.md)

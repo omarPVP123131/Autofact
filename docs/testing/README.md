@@ -38,6 +38,13 @@ HUD, escalado, accesibilidad, atlas, puertos, diagnóstico, guía y construcció
 y mochila vacía (CPU o GL); ver [contrato](../guides/PLACEMENT_FEEDBACK.md).
 Los resultados se generan fuera de las fuentes, en rutas ignoradas `pruebas-*`.
 
+## Fábrica ampliada y salida a alpha
+
+[Control de 32 líneas, conservación por tick y criterios alpha/beta](../development/ALPHA_BETA_READINESS.md).
+El ejemplo `factory_soak` genera la fixture controlada; el piloto nativo la usa
+con eventos OS y reinicio real. Tiempo simulado y tiempo de juego humano no se
+confunden. No certifica energía, rendimiento físico o LAN.
+
 ## Windows nativo
 
 En Windows PowerShell 5.1, tras compilar MSVC:
