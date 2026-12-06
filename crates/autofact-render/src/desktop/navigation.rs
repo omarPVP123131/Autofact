@@ -157,7 +157,9 @@ impl DesktopUi {
         c.rect(mode, 0xee111923, 4);
         c.outline(mode, EDGE, 4);
         c.text(
-            if s.cam_follow {
+            if s.cam.first_person {
+                "PRIMERA PERSONA · F6: VOLVER"
+            } else if s.cam_follow {
                 "CÁMARA: SIGUIENDO AL INGENIERO"
             } else {
                 "CÁMARA LIBRE · separada del ingeniero"
@@ -244,28 +246,30 @@ impl DesktopUi {
         };
         // Ground-plane camera footprint: projection comes from the same Camera as rendering/picking.
         c.clip = Some(map);
-        let corners = [
-            (0., 0.),
-            (w as f32, 0.),
-            (w as f32, h as f32),
-            (0., h as f32),
-        ];
-        let mut points = [(0, 0); 4];
-        for (i, (sx, sy)) in corners.iter().enumerate() {
-            let (wx, wy) = s.cam.screen_to_world(
-                *sx * self.physical_viewport.0 as f32 / w as f32,
-                *sy * self.physical_viewport.1 as f32 / h as f32,
-            );
-            let (x, y) = mini(wx, wy);
-            points[i] = (
-                x.clamp(map.x - 512, map.x + map.w + 512),
-                y.clamp(map.y - 512, map.y + map.h + 512),
-            );
-        }
-        for i in 0..4 {
-            let (a, b) = points[i];
-            let (x, y) = points[(i + 1) % 4];
-            c.line(a, b, x, y, 0xffa2b5c0);
+        if !s.cam.first_person {
+            let corners = [
+                (0., 0.),
+                (w as f32, 0.),
+                (w as f32, h as f32),
+                (0., h as f32),
+            ];
+            let mut points = [(0, 0); 4];
+            for (i, (sx, sy)) in corners.iter().enumerate() {
+                let (wx, wy) = s.cam.screen_to_world(
+                    *sx * self.physical_viewport.0 as f32 / w as f32,
+                    *sy * self.physical_viewport.1 as f32 / h as f32,
+                );
+                let (x, y) = mini(wx, wy);
+                points[i] = (
+                    x.clamp(map.x - 512, map.x + map.w + 512),
+                    y.clamp(map.y - 512, map.y + map.h + 512),
+                );
+            }
+            for i in 0..4 {
+                let (a, b) = points[i];
+                let (x, y) = points[(i + 1) % 4];
+                c.line(a, b, x, y, 0xffa2b5c0);
+            }
         }
         let (px, py) = mini(s.player_x, s.player_y);
         let shown = map.contains(px as f32, py as f32);
@@ -288,7 +292,9 @@ impl DesktopUi {
         }
         c.clip = None;
         c.text(
-            if shown {
+            if s.cam.first_person {
+                "▲ Ingeniero · primera persona"
+            } else if shown {
                 "▲ Ingeniero · marco = cámara"
             } else {
                 "▲ Ingeniero fuera del radar (borde)"
@@ -533,10 +539,15 @@ impl DesktopUi {
                     ]
                     .into_iter()
                     .all(|(px, py)| {
-                        let (cx, cy) = s.cam.screen_to_cell(
+                        let Some((wx, wy)) = s.cam.ground_hit(
                             px as f32 * self.physical_viewport.0 as f32 / self.viewport.0 as f32,
                             py as f32 * self.physical_viewport.1 as f32 / self.viewport.1 as f32,
-                            crate::CELL as f32,
+                        ) else {
+                            return true;
+                        };
+                        let (cx, cy) = (
+                            (wx / crate::CELL as f32).floor() as i32,
+                            (wy / crate::CELL as f32).floor() as i32,
                         );
                         s.world.entity_at(cx, cy).map_or(true, |other| other == id)
                     })

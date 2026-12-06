@@ -55,6 +55,7 @@ mod tests {
         s.player_vx = 70.;
         s.laser_timer = 1.;
         let mut i = FrameInput {
+            toggle_first_person_pressed: true,
             move_x: 1.,
             laser_held: true,
             left_down: true,
@@ -63,6 +64,7 @@ mod tests {
         let mut k = Keys::default();
         assert!(!g.apply(false, false, &mut ui, &mut s, &mut i, &mut k));
         assert_eq!(i.move_x, 0.);
+        assert!(!i.toggle_first_person_pressed);
         assert_eq!(s.player_vx, 0.);
         assert!(!s.paused);
         assert!(!g.apply(true, false, &mut ui, &mut s, &mut i, &mut k));

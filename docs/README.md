@@ -2,6 +2,8 @@
 
 ## Vigente
 
+- [F6: primera persona desde el ingeniero](guides/FIRST_PERSON_CAMERA.md)
+
 - [Salida a alpha/beta: alcance, pendientes y control de fábrica ampliada](development/ALPHA_BETA_READINESS.md)
 
 - [Reparar transportadores sin perder la carga](guides/DEMOLITION_CARGO.md)

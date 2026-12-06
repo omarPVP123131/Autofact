@@ -685,6 +685,7 @@ pub extern "C" fn autofact_step_3d(
             laser_held: (flags & 4194304) != 0,
             orbit_yaw_delta,
             orbit_pitch_delta,
+            toggle_first_person_pressed: (flags & 8388608) != 0,
         };
 
         app.session.update(raw_dt, vw, vh, &input, &mut app.storage);

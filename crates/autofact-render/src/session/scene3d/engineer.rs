@@ -36,97 +36,107 @@ impl Session {
             stride * 0.78
         };
 
-        let headlamp_glow = if self.night_mode { 1.35 } else { 0.04 };
-        push_inst(
-            &mut self.mesh_buckets_buf,
-            MeshId::EngTorsoHead,
-            px_c,
-            py_c,
-            base_z + 0.45 + bob,
-            pyaw,
-            1.0,
-            1.0,
-            1.0,
-            0.0,
-            1.0,
-            1.0,
-            1.0,
-            headlamp_glow,
-        );
-        let (llx, lly) = prot(0.0, -0.09);
-        let (rlx, rly) = prot(0.0, 0.09);
-        push_inst(
-            &mut self.mesh_buckets_buf,
-            MeshId::EngLeg,
-            llx,
-            lly,
-            base_z + 0.45 + bob,
-            pyaw,
-            1.0,
-            1.0,
-            1.0,
-            stride,
-            1.0,
-            1.0,
-            1.0,
-            0.0,
-        );
-        push_inst(
-            &mut self.mesh_buckets_buf,
-            MeshId::EngLeg,
-            rlx,
-            rly,
-            base_z + 0.45 + bob,
-            pyaw,
-            1.0,
-            1.0,
-            1.0,
-            -stride,
-            1.0,
-            1.0,
-            1.0,
-            0.0,
-        );
-        let (lax, lay) = prot(0.0, -0.20);
-        let (rax, ray) = prot(0.0, 0.20);
-        push_inst(
-            &mut self.mesh_buckets_buf,
-            MeshId::EngArmL,
-            lax,
-            lay,
-            base_z + 0.76 + bob,
-            pyaw,
-            1.0,
-            1.0,
-            1.0,
-            -stride * 0.85,
-            1.0,
-            1.0,
-            1.0,
-            0.0,
-        );
-        push_inst(
-            &mut self.mesh_buckets_buf,
-            MeshId::EngArmR,
-            rax,
-            ray,
-            base_z + 0.76 + bob,
-            pyaw,
-            1.0,
-            1.0,
-            1.0,
-            welding_pose,
-            1.0,
-            1.0,
-            1.0,
-            0.0,
-        );
+        if !self.cam.first_person {
+            let headlamp_glow = if self.night_mode { 1.35 } else { 0.04 };
+            push_inst(
+                &mut self.mesh_buckets_buf,
+                MeshId::EngTorsoHead,
+                px_c,
+                py_c,
+                base_z + 0.45 + bob,
+                pyaw,
+                1.0,
+                1.0,
+                1.0,
+                0.0,
+                1.0,
+                1.0,
+                1.0,
+                headlamp_glow,
+            );
+            let (llx, lly) = prot(0.0, -0.09);
+            let (rlx, rly) = prot(0.0, 0.09);
+            push_inst(
+                &mut self.mesh_buckets_buf,
+                MeshId::EngLeg,
+                llx,
+                lly,
+                base_z + 0.45 + bob,
+                pyaw,
+                1.0,
+                1.0,
+                1.0,
+                stride,
+                1.0,
+                1.0,
+                1.0,
+                0.0,
+            );
+            push_inst(
+                &mut self.mesh_buckets_buf,
+                MeshId::EngLeg,
+                rlx,
+                rly,
+                base_z + 0.45 + bob,
+                pyaw,
+                1.0,
+                1.0,
+                1.0,
+                -stride,
+                1.0,
+                1.0,
+                1.0,
+                0.0,
+            );
+            let (lax, lay) = prot(0.0, -0.20);
+            let (rax, ray) = prot(0.0, 0.20);
+            push_inst(
+                &mut self.mesh_buckets_buf,
+                MeshId::EngArmL,
+                lax,
+                lay,
+                base_z + 0.76 + bob,
+                pyaw,
+                1.0,
+                1.0,
+                1.0,
+                -stride * 0.85,
+                1.0,
+                1.0,
+                1.0,
+                0.0,
+            );
+            push_inst(
+                &mut self.mesh_buckets_buf,
+                MeshId::EngArmR,
+                rax,
+                ray,
+                base_z + 0.76 + bob,
+                pyaw,
+                1.0,
+                1.0,
+                1.0,
+                welding_pose,
+                1.0,
+                1.0,
+                1.0,
+                0.0,
+            );
+        }
         // Haz cónico óptico real de la linterna frontal del ingeniero (`out[96..103]`)
         // Se enciende progresivamente al caer el crepúsculo y alcanza potencia completa en la noche Factorio
-        let (flx, fly) = prot(0.16, 0.0);
+        let (flx, fly) = if self.cam.first_person {
+            (px_c, py_c)
+        } else {
+            prot(0.16, 0.0)
+        };
         out[96] = flx;
         out[97] = fly;
-        out[98] = base_z + 1.08 + bob;
+        out[98] = if self.cam.first_person {
+            self.cam.first_person_height
+        } else {
+            base_z + 1.08 + bob
+        };
         out[99] = self.flash_aim[0];
         out[100] = self.flash_aim[1];
         out[101] = self.flash_aim[2];

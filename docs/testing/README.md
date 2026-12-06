@@ -38,6 +38,9 @@ HUD, escalado, accesibilidad, atlas, puertos, diagnóstico, guía y construcció
 y mochila vacía (CPU o GL); ver [contrato](../guides/PLACEMENT_FEEDBACK.md).
 Los resultados se generan fuera de las fuentes, en rutas ignoradas `pruebas-*`.
 
+`test_native_first_person.py` comprueba F6 y los controles de mirada compartidos
+con entrada OS en OpenGL; ver [uso y alcance](../guides/FIRST_PERSON_CAMERA.md).
+
 ## Fábrica ampliada y salida a alpha
 
 [Control de 32 líneas, conservación por tick y criterios alpha/beta](../development/ALPHA_BETA_READINESS.md).

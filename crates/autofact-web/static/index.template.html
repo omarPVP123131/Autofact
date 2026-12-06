@@ -2366,7 +2366,7 @@
             else if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last?.focus();}
             return;
           }
-          if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab", "F5", "F9", "Backspace", "PageUp", "PageDown", "AltLeft", "AltRight"].includes(ev.code)) {
+          if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab", "F5", "F6", "F9", "Backspace", "PageUp", "PageDown", "AltLeft", "AltRight"].includes(ev.code)) {
             ev.preventDefault();
           }
           if (!ev.repeat) {
@@ -2435,6 +2435,7 @@
             if (ev.code === "AltLeft" || ev.code === "AltRight") altUsedForOrbit = false;
             if (ev.code === "F5") pendingFlags |= 1;
             if (ev.code === "F9") pendingFlags |= 2;
+            if (ev.code === "F6" && !invOpen && !sysDrawer.classList.contains("open")) pendingFlags |= 8388608;
             if (ev.code === "KeyH") pendingFlags |= 4;
             if (ev.code === "KeyC") pendingFlags |= 8;
             if (ev.code === "Home") { pendingFlags |= 8192; tiltPresetIdx = 0; }
@@ -4547,7 +4548,7 @@
           const modalOpen=!!document.querySelector('.inv-backdrop.open,.machine-backdrop.open,.research-backdrop.open');
           if(modalOpen){mx=0;my=0;dyaw=0;dpitch=0;leftDown=false;rightDown=false;leftPressed=false;}
           const laserBit = !modalOpen && (keys.has("KeyV") || touchLaserHeld) ? 4194304 : 0;
-          const flags = pendingFlags | laserBit;
+          const flags = (modalOpen ? pendingFlags & ~8388608 : pendingFlags) | laserBit;
           pendingFlags = 0;
           const wheel = scrollAccum;
           scrollAccum = 0;

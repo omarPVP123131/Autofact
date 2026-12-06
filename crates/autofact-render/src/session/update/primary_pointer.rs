@@ -146,7 +146,7 @@ impl Session {
                         -(mx - self.left_pan_last.0),
                         -(my - self.left_pan_last.1),
                     );
-                    if wx_delta.abs() > 0.01 || wy_delta.abs() > 0.01 {
+                    if !self.cam.first_person && (wx_delta.abs() > 0.01 || wy_delta.abs() > 0.01) {
                         self.cam.x += wx_delta;
                         self.cam.y += wy_delta;
                         if dt > 0.001 {

@@ -16,6 +16,13 @@ pub(super) fn qa_json(s: &str) -> String {
     out.push('"');
     out
 }
+fn qa_number(value: f32) -> String {
+    if value.is_finite() {
+        value.to_string()
+    } else {
+        "null".into()
+    }
+}
 impl DesktopUi {
     pub(crate) fn qa_snapshot(&mut self, s: &Session) {
         let Some(dir) = std::env::var_os("AUTOFACT_QA_DIR") else {
@@ -219,7 +226,13 @@ impl DesktopUi {
                 (x as f32 + 0.5) * crate::CELL as f32,
                 (y as f32 + 0.5) * crate::CELL as f32,
             );
-            format!("{{\"cell\":[{},{}],\"screen\":[{},{}]}}", x, y, sx, sy)
+            format!(
+                "{{\"cell\":[{},{}],\"screen\":[{},{}]}}",
+                x,
+                y,
+                qa_number(sx),
+                qa_number(sy)
+            )
         })
         .collect::<Vec<_>>()
         .join(",");
@@ -321,7 +334,7 @@ impl DesktopUi {
             format!("{{\"name\":{},\"offscreen\":{},\"distance\":{},\"screen\":[{},{}],\"arrow\":[{},{}],\"rect\":[{},{},{},{}]}}",qa_json(&b.name),b.offscreen,b.distance,x,y,b.arrow.0,b.arrow.1,rect.x,rect.y,rect.w,rect.h)
         }).unwrap_or("null".into());
         let planned=self.visible_build_guide(s).map(|d|{
-            let outputs=d.outputs.iter().map(|e|{let (x,y)=s.cam.world_to_screen((e.cell.0 as f32+0.5)*crate::CELL as f32,(e.cell.1 as f32+0.5)*crate::CELL as f32);format!("{{\"cell\":[{},{}],\"screen\":[{},{}],\"accepts\":{}}}",e.cell.0,e.cell.1,x,y,e.accepts.map(|v|v.to_string()).unwrap_or("null".into()))}).collect::<Vec<_>>().join(",");
+            let outputs=d.outputs.iter().map(|e|{let (x,y)=s.cam.world_to_screen((e.cell.0 as f32+0.5)*crate::CELL as f32,(e.cell.1 as f32+0.5)*crate::CELL as f32);format!("{{\"cell\":[{},{}],\"screen\":[{},{}],\"accepts\":{}}}",e.cell.0,e.cell.1,qa_number(x),qa_number(y),e.accepts.map(|v|v.to_string()).unwrap_or("null".into()))}).collect::<Vec<_>>().join(",");
             format!("{{\"anchor\":[{},{}],\"valid\":{},\"inputs\":{},\"outputs\":[{}],\"description\":{},\"connections\":{}}}",d.anchor.0,d.anchor.1,d.valid,format!("{:?}",d.inputs).replace('(',"[").replace(')',"]"),outputs,qa_json(&d.description),qa_json(&self.planned_connection_text(s,&d)))
         }).unwrap_or("null".into());
         let receipt = if self.receipt.remaining > 0. {
@@ -353,7 +366,13 @@ impl DesktopUi {
                     (cx as f32 + 0.5) * crate::CELL as f32,
                     (cy as f32 + 0.5) * crate::CELL as f32,
                 );
-                format!("{{\"cell\":[{},{}],\"screen\":[{},{}]}}", cx, cy, x, y)
+                format!(
+                    "{{\"cell\":[{},{}],\"screen\":[{},{}]}}",
+                    cx,
+                    cy,
+                    qa_number(x),
+                    qa_number(y)
+                )
             })
             .collect::<Vec<_>>()
             .join(",");

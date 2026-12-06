@@ -9,8 +9,13 @@ impl Session {
                 self.hover_cell = None;
                 self.hover_world = None;
             } else {
-                self.hover_world = Some(self.cam.screen_to_world(mx, my));
-                self.hover_cell = Some(self.cam.screen_to_cell(mx, my, CELL as f32));
+                self.hover_world = self.cam.ground_hit(mx, my);
+                self.hover_cell = self.hover_world.map(|(x, y)| {
+                    (
+                        (x / CELL as f32).floor() as i32,
+                        (y / CELL as f32).floor() as i32,
+                    )
+                });
             }
         } else {
             self.hover_cell = None;
@@ -43,7 +48,7 @@ impl Session {
                         -(mxp - self.last_mouse.0),
                         -(myp - self.last_mouse.1),
                     );
-                    if wx_delta.abs() > 0.01 || wy_delta.abs() > 0.01 {
+                    if !self.cam.first_person && (wx_delta.abs() > 0.01 || wy_delta.abs() > 0.01) {
                         self.cam.x += wx_delta;
                         self.cam.y += wy_delta;
                         if dt > 0.001 {

@@ -7,6 +7,7 @@ mod configuration;
 mod construction;
 mod crafting;
 mod drawing;
+pub(crate) mod first_person;
 mod gpu_packet;
 mod inspector;
 mod lifecycle;

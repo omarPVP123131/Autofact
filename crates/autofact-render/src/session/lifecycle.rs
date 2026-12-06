@@ -26,6 +26,8 @@ impl Session {
             lan_commands: Vec::new(),
             world,
             cam,
+            camera_return: None,
+            camera_pointer_blocked: false,
             hud,
             tool: Tool::Inspect,
             build_dir: Dir::East,
@@ -138,6 +140,7 @@ impl Session {
 
     /// Inicia una partida limpia sobre un planeta abierto generado determinísticamente por `seed`.
     pub fn start_planet_with_seed(&mut self, seed: u64, view_w: usize, view_h: usize) {
+        self.leave_first_person(view_w, view_h);
         self.world = World::starter_with_seed(seed);
         self.build_mode = BuildMode::Cost;
         self.tool = Tool::Build(BuildKind::Miner);

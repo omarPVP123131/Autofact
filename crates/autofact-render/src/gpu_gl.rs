@@ -1258,6 +1258,7 @@ pub fn run_world_gpu(
             tool_hotkey,
             pipette_pressed,
             rotate_pressed: window.is_key_pressed(Key::R, KeyRepeat::No),
+            toggle_first_person_pressed: window.is_key_pressed(Key::F6, KeyRepeat::No),
             toggle_mode_pressed: window.is_key_pressed(Key::M, KeyRepeat::No),
             new_starter_pressed: window.is_key_pressed(Key::N, KeyRepeat::No),
             save_pressed: window.is_key_pressed(Key::F5, KeyRepeat::No),

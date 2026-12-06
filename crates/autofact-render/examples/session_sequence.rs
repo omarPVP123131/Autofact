@@ -55,6 +55,7 @@ fn main() {
         for frame in 0..160 {
             let phase = frame % 40;
             let input = FrameInput {
+                toggle_first_person_pressed: false,
                 move_x: if phase < 12 {
                     0.7
                 } else if phase < 18 {

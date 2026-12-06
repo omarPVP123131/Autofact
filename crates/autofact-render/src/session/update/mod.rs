@@ -23,6 +23,8 @@ impl Session {
         input: &FrameInput,
         storage: &mut S,
     ) {
+        let safe_input = self.camera_input(input);
+        let input = &safe_input;
         #[cfg(not(target_arch = "wasm32"))]
         if self.lan_client {
             self.update_lan_client(raw_dt, view_w, view_h, input);
@@ -32,6 +34,9 @@ impl Session {
         self.update_orbit(dt, view_w, view_h, input);
         let speed_norm = self.update_engineer(dt, input);
         self.update_tool_commands(view_w, view_h, input);
+        if self.cam.first_person {
+            self.attach_first_person(view_w, view_h);
+        }
 
         // Freeze UI hit-test eligibility at the same point as the original frame.
         let hotbar_on = self.canvas_hotbar_enabled;

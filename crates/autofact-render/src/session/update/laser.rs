@@ -4,7 +4,9 @@ use super::*;
 impl Session {
     pub(super) fn update_extractor(&mut self, dt: f32, input: &FrameInput) {
         // --- Láser Extractor 3D del Pionero (`[Q]` mantener clic sobre nodo/veta O mantener tecla Láser en cualquier herramienta) ---
-        let desired_laser_cell = if input.laser_held {
+        let desired_laser_cell = if self.cam.first_person && self.hover_cell.is_none() {
+            None
+        } else if input.laser_held {
             self.hover_cell.or_else(|| {
                 let pgx = (self.player_x / CELL as f32).floor() as i32;
                 let pgy = (self.player_y / CELL as f32).floor() as i32;
@@ -144,7 +146,11 @@ impl Session {
 
     pub(super) fn update_flashlight(&mut self, dt: f32, speed_norm: f32) {
         // --- Dirección suave del haz cónico de la linterna (apunta hacia el cursor o hacia el frente) ---
-        let (aim_tx, aim_ty, aim_tz) = if let Some((hwx, hwy)) = self.hover_world {
+        let (aim_tx, aim_ty, aim_tz) = if self.cam.first_person {
+            let (sy, cy) = self.cam.yaw.sin_cos();
+            let (sp, cp) = self.cam.pitch.sin_cos();
+            (sy * cp, -cy * cp, -sp)
+        } else if let Some((hwx, hwy)) = self.hover_world {
             let dx = hwx - self.player_x;
             let dy = hwy - self.player_y;
             let dist_px = dx.hypot(dy);

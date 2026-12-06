@@ -148,6 +148,7 @@ pub const ESCAPE_POD_WORLD_Y: f32 = 9.55 * CELL as f32;
 /// Estado de entrada de un fotograma, independiente del sistema de ventanas o navegador.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FrameInput {
+    pub toggle_first_person_pressed: bool,
     pub move_x: f32,
     pub move_y: f32,
     pub mouse_pos: Option<(f32, f32)>,
@@ -221,6 +222,8 @@ pub struct Session {
     pub(crate) lan_commands: Vec<autofact_net::Command>,
     pub world: World,
     pub cam: Camera,
+    camera_return: Option<session::first_person::CameraReturn>,
+    camera_pointer_blocked: bool,
     pub hud: HudConfig,
     pub tool: Tool,
     pub build_dir: Dir,

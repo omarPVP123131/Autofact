@@ -247,6 +247,10 @@ impl DesktopUi {
                 || input.tool_hotkey.is_some()
                 || keys.digit.is_some()
                 || input.new_starter_pressed
+                || input.toggle_first_person_pressed
+                || input
+                    .mouse_pos
+                    .is_some_and(|(x, y)| s.cam.ground_hit(x, y).is_none())
                 || self.modal(s)
                 || self.system
                 || if g.removal.is_some() {
@@ -297,8 +301,11 @@ impl DesktopUi {
                 .hover
                 .is_none_or(|(x, y)| self.hits.iter().any(|h| h.rect.contains(x, y)));
             if !over {
-                if let Some((x, y)) = input.mouse_pos {
-                    let cell = s.cam.screen_to_cell(x, y, crate::CELL as f32);
+                if let Some((wx, wy)) = input.mouse_pos.and_then(|(x, y)| s.cam.ground_hit(x, y)) {
+                    let cell = (
+                        (wx / crate::CELL as f32).floor() as i32,
+                        (wy / crate::CELL as f32).floor() as i32,
+                    );
                     let mut gesture = BeltGesture {
                         start: cell,
                         end: cell,
@@ -398,6 +405,46 @@ mod construction_tests {
             lan_guest: false,
             removal: None,
         }
+    }
+    #[test]
+    fn first_person_invalid_ground_never_starts_or_commits_a_buffered_route() {
+        let (mut u, mut s) = setup();
+        s.tool = Tool::Build(BuildKind::Belt);
+        s.enable_3d_camera(1100, 820);
+        s.toggle_first_person(1100, 820);
+        u.construction.route_mode = true;
+        u.hover = Some((550.0, 300.0));
+        let before = s.world.save_to_string();
+        let mut f = FrameInput {
+            left_pressed: true,
+            left_down: true,
+            mouse_pos: Some((550.0, 300.0)),
+            ..Default::default()
+        };
+        assert!(!u.construction_gesture(&mut s, &mut f, Keys::default()));
+        assert!(u.construction.route.is_none());
+        u.construction.route = Some(gesture((40, 40), (43, 40), s.build_mode));
+        f.left_down = false;
+        f.left_pressed = false;
+        assert!(u.construction_gesture(&mut s, &mut f, Keys::default()));
+        assert!(u.construction.route.is_none());
+        assert_eq!(s.world.save_to_string(), before);
+    }
+    #[test]
+    fn camera_toggle_cancels_a_buffered_route_without_partial_build() {
+        let (mut u, mut s) = setup();
+        s.tool = Tool::Build(BuildKind::Belt);
+        u.hover = Some((550.0, 500.0));
+        u.construction.route = Some(gesture((40, 40), (43, 40), s.build_mode));
+        let before = s.world.save_to_string();
+        let mut f = FrameInput {
+            toggle_first_person_pressed: true,
+            mouse_pos: Some((550.0, 500.0)),
+            ..Default::default()
+        };
+        assert!(u.construction_gesture(&mut s, &mut f, Keys::default()));
+        assert!(u.construction.route.is_none());
+        assert_eq!(s.world.save_to_string(), before);
     }
     #[test]
     fn bounded_elbow_all_quadrants_and_next_cell_directions() {

@@ -5,6 +5,8 @@
 //!   rotación horizontal suave (`yaw`) e inclinación (`pitch` en `28°..79°`, por defecto `~47°`),
 //!   compartida 1:1 entre el ejecutable nativo OpenGL 3.3 Core y WebGL2.
 
+mod first_person;
+
 pub const DEFAULT_ORBIT_YAW: f32 = 0.22; // ~12.6° vista tres-cuartos limpia (Norte arriba, Sur-Oeste al frente)
 pub const DEFAULT_ORBIT_PITCH: f32 = 0.82; // ~47.0° inclinación industrial clásica
 pub const MIN_ORBIT_PITCH: f32 = 0.50; // ~28.6° rasante cinematográfica
@@ -29,6 +31,9 @@ pub struct Camera {
     /// Zoom (`1.0` = `32 px` por celda en el foco).
     pub zoom: f32,
     pub projection: Projection,
+    /// Local perspective mode; keeps the shared 3D projection and movement axes.
+    pub first_person: bool,
+    pub first_person_height: f32,
     /// Ángulo horizontal de órbita en radianes (`0` = Norte arriba).
     pub yaw: f32,
     /// Ángulo de elevación sobre el suelo en radianes (`PI/4` ≈ `45°`).
@@ -55,6 +60,8 @@ impl Camera {
             y,
             zoom,
             projection: Projection::TopDown,
+            first_person: false,
+            first_person_height: 1.08,
             yaw: DEFAULT_ORBIT_YAW,
             pitch: DEFAULT_ORBIT_PITCH,
             view_w: 1024.0,
@@ -92,7 +99,8 @@ impl Camera {
     #[inline]
     fn basis_3d(&self) -> ([f32; 3], [f32; 3], [f32; 3]) {
         let (sy, cy) = self.yaw.sin_cos();
-        let p = self.pitch.clamp(MIN_ORBIT_PITCH, MAX_ORBIT_PITCH);
+        let (min, max) = self.pitch_limits();
+        let p = self.pitch.clamp(min, max);
         let (sp, cp) = p.sin_cos();
         let right = [cy, sy, 0.0];
         let back = [-sy * cp, cy * cp, sp];
@@ -102,7 +110,7 @@ impl Camera {
 
     #[inline]
     fn dist_cells(&self) -> f32 {
-        let t_half = (FOV_Y_RAD * 0.5).tan();
+        let t_half = (self.perspective_fov() * 0.5).tan();
         let vh = self.view_h.max(64.0);
         (0.5 * vh) / (CELL_PX_REF * self.zoom.max(0.20) * t_half)
     }
@@ -128,14 +136,8 @@ impl Camera {
         match self.projection {
             Projection::TopDown => ((wx - self.x) * self.zoom, (wy - self.y) * self.zoom),
             Projection::Orbit3D => {
-                let (fx, fy) = self.focus_world_px();
                 let (right, up, back) = self.basis_3d();
-                let dist = self.dist_cells();
-                let eye = [
-                    fx / CELL_PX_REF + back[0] * dist,
-                    fy / CELL_PX_REF + back[1] * dist,
-                    back[2] * dist,
-                ];
+                let eye = self.perspective_eye();
                 let rel = [
                     wx / CELL_PX_REF - eye[0],
                     wy / CELL_PX_REF - eye[1],
@@ -144,8 +146,11 @@ impl Camera {
                 let ex = dot3(rel, right);
                 let ey = dot3(rel, up);
                 let ez_fwd = -dot3(rel, back);
-                let z_safe = ez_fwd.max(0.25);
-                let t_half = (FOV_Y_RAD * 0.5).tan();
+                if self.first_person && ez_fwd <= 0.04 {
+                    return (f32::NAN, f32::NAN);
+                }
+                let z_safe = ez_fwd.max(if self.first_person { 0.04 } else { 0.25 });
+                let t_half = (self.perspective_fov() * 0.5).tan();
                 let aspect = (self.view_w / self.view_h.max(1.0)).max(0.2);
                 let ndc_x = ex / (z_safe * aspect * t_half);
                 let ndc_y = ey / (z_safe * t_half);
@@ -164,6 +169,9 @@ impl Camera {
 
     /// Inversa exacta de `world_to_screen`: intersecta el rayo de cámara con el plano del suelo `z = 0`.
     pub fn screen_to_world(&self, sx: f32, sy: f32) -> (f32, f32) {
+        if self.first_person {
+            return self.ground_hit(sx, sy).unwrap_or((f32::NAN, f32::NAN));
+        }
         match self.projection {
             Projection::TopDown => (self.x + sx / self.zoom, self.y + sy / self.zoom),
             Projection::Orbit3D => {
@@ -172,16 +180,10 @@ impl Camera {
                 let ndc_x = (sx / vw) * 2.0 - 1.0;
                 let ndc_y = 1.0 - (sy / vh) * 2.0;
                 let aspect = vw / vh;
-                let t_half = (FOV_Y_RAD * 0.5).tan();
+                let t_half = (self.perspective_fov() * 0.5).tan();
 
-                let (fx, fy) = self.focus_world_px();
                 let (right, up, back) = self.basis_3d();
-                let dist = self.dist_cells();
-                let eye = [
-                    fx / CELL_PX_REF + back[0] * dist,
-                    fy / CELL_PX_REF + back[1] * dist,
-                    back[2] * dist,
-                ];
+                let eye = self.perspective_eye();
                 let rx = -back[0] + right[0] * (ndc_x * aspect * t_half) + up[0] * (ndc_y * t_half);
                 let ry = -back[1] + right[1] * (ndc_x * aspect * t_half) + up[1] * (ndc_y * t_half);
                 let rz = -back[2] + right[2] * (ndc_x * aspect * t_half) + up[2] * (ndc_y * t_half);
@@ -265,16 +267,16 @@ impl Camera {
 
         let (right, up, back) = self.basis_3d();
         let dist = self.dist_cells();
-        let eye_cells = [
-            focus_cells[0] + back[0] * dist,
-            focus_cells[1] + back[1] * dist,
-            focus_cells[2] + back[2] * dist,
-        ];
+        let eye_cells = self.perspective_eye();
 
         let view = view_from_basis(eye_cells, right, up, back);
-        let near = (dist - 36.0).max(1.2);
+        let near = if self.first_person {
+            0.04
+        } else {
+            (dist - 36.0).max(1.2)
+        };
         let far = dist + 96.0;
-        let proj = perspective_gl(FOV_Y_RAD, aspect, near, far);
+        let proj = perspective_gl(self.perspective_fov(), aspect, near, far);
         let view_proj = mul_mat4(proj, view);
 
         // Sol orbital (con elevación mínima de seguridad para que el shadow map nunca estire texels al infinito)

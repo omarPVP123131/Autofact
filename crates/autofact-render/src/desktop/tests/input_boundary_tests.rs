@@ -14,6 +14,7 @@ fn setup() -> (DesktopUi, Session) {
 }
 fn shortcuts() -> FrameInput {
     FrameInput {
+        toggle_first_person_pressed: true,
         rotate_pressed: true,
         collect_pressed: true,
         reset_fuse_pressed: true,
@@ -28,6 +29,7 @@ fn shortcuts() -> FrameInput {
     }
 }
 fn assert_no_world_shortcuts(f: &FrameInput) {
+    assert!(!f.toggle_first_person_pressed);
     assert!(
         !f.rotate_pressed,
         "rotation leaks into the selected machine"

@@ -76,6 +76,11 @@ impl DesktopUi {
                 clear_pointer(input); // includes middle-click release, not idle hover
             }
         }
+        if input.toggle_first_person_pressed && !blocked_before {
+            clear_pointer(input);
+            cancel_world_pointer(s);
+            self.suppress_pointer |= held;
+        }
         let owns = self.route_input(s, input, keys);
         // HUD buttons also own right/middle drags that start over them, even
         // though the HUD itself is not a keyboard-modal panel.

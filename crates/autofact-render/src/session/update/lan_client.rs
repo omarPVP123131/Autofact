@@ -39,6 +39,9 @@ impl Session {
         safe.new_starter_pressed = false;
         safe.toggle_pause_pressed = false;
         self.update_tool_commands(w, h, &safe);
+        if self.cam.first_person {
+            self.attach_first_person(w, h);
+        }
         if input.tech_tree_pressed {
             self.toggle_tech_tree_ui();
         }

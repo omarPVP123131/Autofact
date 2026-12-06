@@ -9,6 +9,9 @@ impl Session {
         view_h: usize,
         input: &FrameInput,
     ) {
+        if input.toggle_first_person_pressed {
+            self.toggle_first_person(view_w, view_h);
+        }
         // Sincronizar viewport y suavizar rotación/inclinación 3D (`yaw`, `pitch`)
         if (self.cam.view_w - view_w as f32).abs() > 0.5
             || (self.cam.view_h - view_h as f32).abs() > 0.5
@@ -24,9 +27,10 @@ impl Session {
         } else {
             self.cam.yaw = self.target_yaw;
         }
+        let (min, max) = self.cam.pitch_limits();
         if (self.cam.pitch - self.target_pitch).abs() > 0.0002 {
-            self.cam.pitch = (self.cam.pitch + (self.target_pitch - self.cam.pitch) * ang_blend)
-                .clamp(MIN_ORBIT_PITCH, MAX_ORBIT_PITCH);
+            self.cam.pitch =
+                (self.cam.pitch + (self.target_pitch - self.cam.pitch) * ang_blend).clamp(min, max);
         } else {
             self.cam.pitch = self.target_pitch;
         }
@@ -40,6 +44,9 @@ impl Session {
         input: &FrameInput,
         over_ui: &impl Fn(f32, f32) -> bool,
     ) {
+        if self.cam.first_person {
+            return;
+        }
         // --- Zoom libre suave anclado al cursor / pellizco (`0.38x` orbital .. `4.50x` macro 3D) ---
         if input.scroll_y.abs() > 0.001 {
             let (mxp, myp) = input
@@ -76,6 +83,10 @@ impl Session {
         view_h: usize,
         actively_panning: bool,
     ) {
+        if self.cam.first_person {
+            self.attach_first_person(view_w, view_h);
+            return;
+        }
         // --- Inercia sedosa de Cámara Libre o seguimiento elástico del ingeniero ---
         if !actively_panning {
             if self.cam_follow {

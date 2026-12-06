@@ -73,7 +73,7 @@ impl Session {
         input: &FrameInput,
     ) {
         // --- Atajos de cámara, HUD y pausa ---
-        if input.center_cam_pressed {
+        if input.center_cam_pressed && !self.cam.first_person {
             self.cam_follow = !self.cam_follow;
             self.cam_vx = 0.0;
             self.cam_vy = 0.0;
@@ -87,7 +87,7 @@ impl Session {
                 self.set_status("Cámara Libre centrada en el ingeniero");
             }
         }
-        if input.reset_zoom_pressed {
+        if input.reset_zoom_pressed && !self.cam.first_person {
             self.zoom_anchor = (view_w as f32 * 0.5, view_h as f32 * 0.5);
             self.target_zoom = DEFAULT_ZOOM;
             self.set_status("Zoom restablecido (1.68x)");
