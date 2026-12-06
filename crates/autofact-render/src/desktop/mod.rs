@@ -12,6 +12,7 @@ mod mono_assets {
 }
 mod configuration_clipboard;
 use configuration_clipboard::{configuration_label, paste_rejection, selected_configuration};
+mod inspector_collection;
 mod inspector_navigation;
 mod machine;
 mod machine_signal;

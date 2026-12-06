@@ -94,8 +94,13 @@ with tempfile.TemporaryDirectory(prefix='autofact-input-') as tmp:
             click('LocateIssue(Input)')
             for _ in range(8):
                 pilot.refresh()
+            stock = pilot.state()['shared_inventory']['backpack']
+            key('g')  # Explicit inspector action, not a world-shortcut leak.
+            expected = stock.copy()
+            expected[1] += 3
+            check('inspector_g_collects_selected_smelter_exactly', pilot.state()['shared_inventory']['backpack'] == expected)
             before = pilot.state()
-            for value in ['r', 'g', 'space', 'c', 'h', 'l', 'k', 'n', 'x', '1', 'p', 'Home', 'u', 'Prior']:
+            for value in ['r', 'space', 'c', 'h', 'l', 'k', 'n', 'x', '1', 'p', 'Home', 'u', 'Prior']:
                 key(value)
             stable(before, 'inspector_shortcuts_blocked')
             check('inspector_still_selected_not_replaced', pilot.state()['screen'] == 'Playing' and pilot.state()['selected_configuration'] == before['selected_configuration'])

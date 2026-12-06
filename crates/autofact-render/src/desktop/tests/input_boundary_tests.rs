@@ -77,11 +77,12 @@ fn closing_modal_does_not_leak_other_keys_in_the_same_frame() {
     assert_eq!(f.move_x, 0.);
 }
 #[test]
-fn masked_shortcuts_do_not_rotate_collect_or_pause_simulation() {
+fn masked_shortcuts_do_not_rotate_or_pause_simulation() {
     let (mut ui, mut s) = setup();
     s.selected_cell = Some((8, 8));
     let before = s.world.save_to_string();
     let mut f = shortcuts();
+    f.collect_pressed = false; // G now explicitly routes the selected inspector button.
     ui.input(&mut s, &mut f, Keys::default());
     struct Unused;
     impl SaveStorage for Unused {

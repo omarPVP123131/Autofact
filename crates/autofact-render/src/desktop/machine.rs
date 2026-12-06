@@ -113,7 +113,7 @@ impl DesktopUi {
             None
         };
         let slots = block(slot_height);
-        let collectable = asm.map_or(!counts.is_empty(), |a| a.out_count > 0);
+        let collectable = super::inspector_collection::inspector_collectable(s);
         let collect = if collectable {
             Some(block(30.1875))
         } else {
@@ -415,7 +415,7 @@ impl DesktopUi {
             self.machine_button(
                 c,
                 Rect::new(x, y(offset), inner, 30),
-                "Recoger objetos a tu mochila",
+                super::inspector_collection::COLLECT_LABEL,
                 Action::Command(21),
                 3,
                 true,

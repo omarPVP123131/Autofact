@@ -12,6 +12,7 @@ VIEW_SLICE = (
     'crates/autofact-render/src/desktop/startup.rs',
     'crates/autofact-render/src/desktop/placement.rs',
     'crates/autofact-render/src/desktop/inspector_navigation.rs',
+    'crates/autofact-render/src/desktop/inspector_collection.rs',
     'crates/autofact-render/src/desktop/machine_signal.rs',
     'crates/autofact-render/src/desktop/craft_queue.rs',
 )

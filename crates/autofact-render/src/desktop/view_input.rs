@@ -46,6 +46,7 @@ impl DesktopUi {
             self.dispatch(s, Action::Command(29));
             input.tech_tree_pressed = false;
         }
+        self.inspector_collect_key(s, input, keys);
         if keys.inventory {
             self.dispatch(s, Action::Inventory);
         }

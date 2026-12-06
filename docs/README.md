@@ -2,6 +2,9 @@
 
 ## Vigente
 
+- [Recoger desde el inspector con G y primera fábrica](guides/INSPECTOR_COLLECTION.md)
+- [Cola de fabricación accesible](guides/CRAFT_QUEUE.md)
+
 - [Señales de máquina sin más paneles](guides/MACHINE_SIGNALS.md)
 
 - [Navegar entre máquinas desde el inspector](guides/INSPECTOR_NAVIGATION.md)

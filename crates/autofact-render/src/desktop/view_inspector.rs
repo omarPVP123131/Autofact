@@ -336,15 +336,12 @@ impl DesktopUi {
         }
         // The DOM offers smelter collection only for produced plates, not
         // for ore still in the input buffer (scene extra118 in the reference).
-        let collectable = w
-            .smelters
-            .get(id)
-            .map_or(content, |sm| sm.output_plates > 0);
+        let collectable = super::inspector_collection::inspector_collectable(s);
         if collectable {
             self.button(
                 c,
                 Rect::new(x, yy, inner, 40),
-                "Recoger objetos a tu mochila",
+                super::inspector_collection::COLLECT_LABEL,
                 Action::Command(21),
                 false,
                 true,

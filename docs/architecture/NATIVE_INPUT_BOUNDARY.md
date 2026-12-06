@@ -24,6 +24,10 @@ utilizaba los rectángulos/foco del tamaño anterior.
 - Los botones siguen pudiendo ejecutar acciones intencionales. I/F4/Escape, Tab,
   Enter y la pipeta de cierre conservan el routing existente. T se interpreta como
   toggle UI de investigación, no como comando oculto detrás de otro panel.
+- Excepción contextual explícita: [G en el inspector](../guides/INSPECTOR_COLLECTION.md)
+  activa el mismo comando del botón de recoger para la selección válida y con
+  productos. Se consume dentro de UI, nunca se reinyecta como orden del mundo.
+  No está activo en otros paneles ni en su frame de cierre/cambio.
 - N no reemplaza una fábrica detrás de un panel ni al cancelar un tramo. Sigue
   disponible en Inicio y desde el mundo con la confirmación ya existente.
 - Los gestos consumidos no reaparecen como clic, pipeta central o demolición al
