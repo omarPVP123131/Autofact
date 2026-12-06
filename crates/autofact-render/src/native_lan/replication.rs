@@ -41,6 +41,7 @@ impl Replication {
 impl NativeLan {
     pub(super) fn reset_replication(&mut self) {
         self.replication = Default::default();
+        self.live = Default::default();
         self.motion = Default::default();
         self.metrics = Default::default();
     }
@@ -172,7 +173,9 @@ impl NativeLan {
             self.replication.waiting_since = None;
         }
         s.lan_topology = f.topology;
-        s.paused = f.paused;
+        if !self.live.initialized {
+            s.paused = f.paused;
+        }
         s.build_mode = if f.costs {
             crate::BuildMode::Cost
         } else {
@@ -183,8 +186,10 @@ impl NativeLan {
                 .center_on(f.guest.x, f.guest.y, s.cam.view_w, s.cam.view_h);
             s.cam_follow = true;
         }
-        install(s, f.guest);
-        self.motion.push(f.host);
+        if self.live.latest.is_none() {
+            install(s, f.guest);
+            self.motion.push(f.host);
+        }
         s.remote_engineer = if self.replication.waiting {
             None
         } else {

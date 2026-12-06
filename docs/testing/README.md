@@ -41,6 +41,12 @@ Los resultados se generan fuera de las fuentes, en rutas ignoradas `pruebas-*`.
 `test_native_first_person.py` comprueba F6 y los controles de mirada compartidos
 con entrada OS en OpenGL; ver [uso y alcance](../guides/FIRST_PERSON_CAMERA.md).
 
+`test_native_lan_responsiveness.py` abre dos ventanas con la misma fábrica antes
+y después de conectar, comprueba reloj compartido, detiene temporalmente el proceso
+anfitrión para exigir movimiento local antes del ACK y verifica convergencia al
+reanudarlo. Admite `AUTOFACT_TEST_CPU=1`; GL prueba además F6. Las observaciones de
+cuadros son diagnósticas, no certificación de FPS físicos ni de VPN.
+
 ## Fábrica ampliada y salida a alpha
 
 [Control de 32 líneas, conservación por tick y criterios alpha/beta](../development/ALPHA_BETA_READINESS.md).

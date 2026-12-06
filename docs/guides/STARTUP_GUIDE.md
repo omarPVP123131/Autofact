@@ -33,7 +33,7 @@ No es un tutorial persistente, un logro oficial ni un contador económico.
 
 En invitado se lee la fábrica instalada desde la réplica del anfitrión, sin
 simularla localmente. Abrir, ocultar y localizar son controles UI locales. Se
-mantienen **LAN v8** y **guardado v11**, sin nuevos comandos o paquetes.
+mantienen el protocolo LAN y **guardado v11**: la guía no añade comandos ni paquetes.
 
 ## Alcance de la evidencia
 

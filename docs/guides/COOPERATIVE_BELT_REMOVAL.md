@@ -1,4 +1,4 @@
-# Retirada segura por tramo · LAN v8
+# Retirada segura por tramo · LAN v9
 
 ## Uso
 
@@ -74,7 +74,7 @@ de perder el ACK: revisa la fábrica antes de repetir.
 
 ## Compatibilidad y módulos
 
-**LAN v8**, incompatible con v7 y anteriores: ambos equipos deben actualizarse.
+**LAN v9**, incompatible con v8 y anteriores: ambos equipos deben actualizarse.
 Comando 12: extremos, orden del codo, modo observado, sello u64 y 64 bytes de estados
 (1..8 para las celdas seleccionadas, cero obligatorio en la cola sin usar). Payload
 Request fijo de **100 bytes**, más el prefijo TCP. No hay coordenadas arbitrarias

@@ -129,7 +129,6 @@ impl DesktopUi {
                 | Action::Tool(_)
                 | Action::Rotate
                 | Action::Flow
-                | Action::Night
                 | Action::System
                 | Action::Focus
                 | Action::Zoom(_)

@@ -8,6 +8,7 @@ pub(crate) mod configuration;
 pub(crate) mod cooperation;
 mod interpolation;
 pub(crate) mod inventory;
+mod live;
 mod metrics;
 pub(crate) mod paste;
 mod recovery;
@@ -44,7 +45,8 @@ pub(crate) struct NativeLan {
     pub latency_ms: Option<u128>,
     last_seq: u64,
     seq: u64,
-    movement: (f32, f32),
+    live: live::Live,
+    frame_dt: f32,
     last_move: Instant,
     last_send: Instant,
     connected: Instant,
@@ -77,7 +79,8 @@ impl Default for NativeLan {
             latency_ms: None,
             last_seq: 0,
             seq: 0,
-            movement: (0., 0.),
+            live: Default::default(),
+            frame_dt: 0.0,
             last_move: Instant::now(),
             last_send: Instant::now(),
             connected: Instant::now(),
@@ -170,7 +173,6 @@ impl NativeLan {
         self.ready = false;
         self.reset_probe();
         self.reset_replication();
-        self.movement = (0., 0.);
         s.remote_engineer = None;
         if let Some(old) = self.backup.take() {
             *s = *old;
@@ -184,6 +186,11 @@ impl NativeLan {
         };
     }
     pub fn before_frame(&mut self, s: &mut Session, dt: f32) {
+        self.frame_dt = if dt.is_finite() {
+            dt.clamp(0.0, 0.1)
+        } else {
+            0.0
+        };
         if let Some(a) = &self.advertiser {
             a.poll()
         }
@@ -204,7 +211,6 @@ impl NativeLan {
                 self.connected = Instant::now();
                 self.last_seq = 0;
                 self.ready = false;
-                self.movement = (0., 0.);
             }
         }
         if self.peer.is_none() {
@@ -270,10 +276,11 @@ impl NativeLan {
             self.metrics.sample(p);
         }
         if !self.hosting() && self.ready && !self.replication.waiting {
+            self.apply_live(s);
             s.remote_engineer = self.motion.advance(dt).map(remote);
         }
         if self.hosting() && self.ready {
-            self.move_guest(s, dt.clamp(0., 0.1));
+            self.move_guest(s, dt);
         }
     }
     pub fn after_frame(&mut self, s: &mut Session, input: &FrameInput) {
@@ -281,6 +288,7 @@ impl NativeLan {
             return;
         }
         if self.hosting() {
+            self.send_live(s);
             if self.last_send.elapsed() >= Duration::from_millis(100) {
                 if let Err(e) = self.send_snapshot(s) {
                     self.reject_peer(s, e);

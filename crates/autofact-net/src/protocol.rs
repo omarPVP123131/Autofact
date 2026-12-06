@@ -1,6 +1,6 @@
 //! Strict framing payloads. Decode validates sizes, enums, floats and trailing bytes.
 use crate::{BeltRemovalRequest, BeltRouteRequest, MachineSettings, Setting};
-pub const VERSION: u16 = 8;
+pub const VERSION: u16 = 9;
 pub const MAX_FRAME: usize = 1024 * 1024;
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Pose {
@@ -67,6 +67,7 @@ pub enum Command {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Packet {
+    Live(crate::LiveState),
     BeltResult {
         seq: u64,
         result: crate::BeltResult,
@@ -191,6 +192,23 @@ pub fn snapshot_size(world_bytes: usize) -> Result<usize, String> {
 pub fn encode(p: &Packet) -> Result<Vec<u8>, String> {
     let mut o = Vec::new();
     match p {
+        Packet::Live(s) => {
+            if !s.valid() {
+                return Err("Estado de movimiento/reloj inválido".into());
+            }
+            o.push(12);
+            o.extend(s.frame.to_le_bytes());
+            o.extend(s.move_ack.to_le_bytes());
+            pose(&mut o, s.host);
+            pose(&mut o, s.guest);
+            for x in s.velocity {
+                o.extend(x.to_le_bytes());
+            }
+            o.push(s.solar_mode);
+            o.extend(s.solar_phase.to_le_bytes());
+            o.extend(s.sim_time.to_le_bytes());
+            o.push(s.paused as u8);
+        }
         Packet::Resync => o.push(10),
         Packet::Delta {
             base_tick,
@@ -629,6 +647,23 @@ pub fn decode(bytes: &[u8]) -> Result<Packet, String> {
             let n = r.0.len();
             let result = crate::BeltResult::decode(r.take(n)?)?;
             Packet::BeltResult { seq, result }
+        }
+        12 => {
+            let s = crate::LiveState {
+                frame: r.u64()?,
+                move_ack: r.u64()?,
+                host: r.pose()?,
+                guest: r.pose()?,
+                velocity: [r.f32()?, r.f32()?],
+                solar_mode: r.u8()?,
+                solar_phase: r.f32()?,
+                sim_time: r.f32()?,
+                paused: r.boolean()?,
+            };
+            if !s.valid() {
+                return Err("Estado de movimiento/reloj inválido".into());
+            }
+            Packet::Live(s)
         }
         10 => Packet::Resync,
         6 => Packet::Error(r.text(256)?),

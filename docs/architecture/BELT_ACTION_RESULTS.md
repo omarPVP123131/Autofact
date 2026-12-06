@@ -1,4 +1,4 @@
-# Resultados de acciones de cintas · LAN v8 / guardado v11
+# Resultados de acciones de cintas · LAN v9 / guardado v11
 
 ## Contrato y límites
 
@@ -67,7 +67,7 @@ mochila; el cliente no los elige y no acredita una segunda vez.
 
 ## Protocolo y guardas de arquitectura
 
-LAN **v8**, incompatible con v7 y anteriores: ambos equipos usan la misma compilación.
+LAN **v9**, incompatible con v8 y anteriores: ambos equipos usan la misma compilación.
 `Packet::BeltResult` (tag 11) lleva secuencia, clase y éxito o error con dominio
 estricto. `autofact-net` sigue sin depender de core; los DTOs no son el modelo de
 aplicación. Requests y metadatos de réplica conservan su forma de v7. El guardado

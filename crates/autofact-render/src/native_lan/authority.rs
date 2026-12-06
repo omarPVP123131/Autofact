@@ -36,20 +36,7 @@ impl NativeLan {
                 self.peer.as_ref().unwrap().send(Packet::Pong(n));
                 Ok(())
             }
-            Packet::Move { seq, x, y } => {
-                if seq > self.last_seq {
-                    self.last_seq = seq;
-                    self.movement = (x, y);
-                    if x == 0. && y == 0. {
-                        if let Some(g) = &mut self.guest {
-                            g.player_vx = 0.;
-                            g.player_vy = 0.;
-                        }
-                    }
-                    self.last_move = Instant::now()
-                }
-                Ok(())
-            }
+            Packet::Move { seq, x, y } => self.queue_move(seq, x, y),
             Packet::Request { seq, command } => {
                 if seq <= self.last_seq {
                     return Ok(());
@@ -77,24 +64,7 @@ impl NativeLan {
         }
     }
     pub(super) fn move_guest(&mut self, s: &mut Session, dt: f32) {
-        let Some(g) = &mut self.guest else { return };
-        let (x, y) = if self.last_move.elapsed() < Duration::from_millis(350) {
-            self.movement
-        } else {
-            (0., 0.)
-        };
-        g.paused = s.paused;
-        std::mem::swap(&mut g.world, &mut s.world);
-        g.advance_remote_engineer(
-            dt,
-            &FrameInput {
-                move_x: x,
-                move_y: y,
-                ..Default::default()
-            },
-        );
-        std::mem::swap(&mut g.world, &mut s.world);
-        s.remote_engineer = Some(remote(pose(g)));
+        self.simulate_guest(s, dt);
     }
 }
 fn kind(n: u8) -> Option<crate::BuildKind> {

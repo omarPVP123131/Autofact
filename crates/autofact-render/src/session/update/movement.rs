@@ -3,6 +3,25 @@ use super::*;
 
 impl Session {
     pub(super) fn update_engineer(&mut self, dt: f32, input: &FrameInput) -> f32 {
+        self.integrate_engineer(dt, input, false);
+        // Exploración continua por chunks `32×32` alrededor del Ingeniero
+        if self.world.procedural_planet {
+            let pgx = (self.player_x / CELL as f32).floor() as i32;
+            let pgy = (self.player_y / CELL as f32).floor() as i32;
+            self.world.ensure_chunks_around(pgx, pgy, 3);
+            self.world.explore_chunks_around(pgx, pgy, 1);
+            // Camera navigation is observational; only the engineer reveals fog.
+        }
+
+        self.animate_engineer(dt, true)
+    }
+    /// Shared collision/movement step. World is read-only: safe to replay without simulating the factory.
+    pub(crate) fn integrate_engineer(
+        &mut self,
+        dt: f32,
+        input: &FrameInput,
+        world_axes: bool,
+    ) -> f32 {
         // --- Cinemática suave 360° e inercia del ingeniero (+35% velocidad sobre Losa FICSIT!) ---
         let foot_gx_pre = (self.player_x / CELL as f32).floor() as i32;
         let foot_gy_pre = (self.player_y / CELL as f32).floor() as i32;
@@ -18,7 +37,7 @@ impl Session {
             let mag = len.min(1.0);
             let ux = input.move_x / len;
             let uy = input.move_y / len;
-            let (wx_dir, wy_dir) = if self.cam.projection == Projection::Orbit3D {
+            let (wx_dir, wy_dir) = if !world_axes && self.cam.projection == Projection::Orbit3D {
                 let (sy, cy) = self.cam.yaw.sin_cos();
                 (ux * cy - uy * sy, ux * sy + uy * cy)
             } else {
@@ -63,15 +82,10 @@ impl Session {
         // Colisión física sólida con deslizamiento suave contra fábricas grandes y la cápsula estrellada
         self.resolve_player_collisions();
 
-        // Exploración continua por chunks `32×32` alrededor del Ingeniero
-        if self.world.procedural_planet {
-            let pgx = (self.player_x / CELL as f32).floor() as i32;
-            let pgy = (self.player_y / CELL as f32).floor() as i32;
-            self.world.ensure_chunks_around(pgx, pgy, 3);
-            self.world.explore_chunks_around(pgx, pgy, 1);
-            // Camera navigation is observational; only the engineer reveals fog.
-        }
+        (self.player_vx.hypot(self.player_vy) / PLAYER_SPEED).clamp(0.0, 1.0)
+    }
 
+    pub(crate) fn animate_engineer(&mut self, dt: f32, effects: bool) -> f32 {
         let cur_spd = self.player_vx.hypot(self.player_vy);
         let speed_norm = (cur_spd / PLAYER_SPEED).clamp(0.0, 1.0);
         if speed_norm > 0.04 {
@@ -80,19 +94,20 @@ impl Session {
             self.walk_phase =
                 (self.walk_phase + dt * (5.5 + 8.5 * speed_norm)).rem_euclid(std::f32::consts::TAU);
 
-            self.footstep_acc += dt * speed_norm * 4.2;
-            if self.footstep_acc >= 1.0 {
-                self.footstep_acc -= 1.0;
-                let dir_x = self.player_angle.cos();
-                let dir_y = self.player_angle.sin();
-                self.vfx.spawn_footstep_dust(
-                    self.player_x - dir_x * 6.0,
-                    self.player_y - dir_y * 6.0 + 4.0,
-                    dir_x,
-                    dir_y,
-                );
+            if effects {
+                self.footstep_acc += dt * speed_norm * 4.2;
+                if self.footstep_acc >= 1.0 {
+                    self.footstep_acc -= 1.0;
+                    let dir_x = self.player_angle.cos();
+                    let dir_y = self.player_angle.sin();
+                    self.vfx.spawn_footstep_dust(
+                        self.player_x - dir_x * 6.0,
+                        self.player_y - dir_y * 6.0 + 4.0,
+                        dir_x,
+                        dir_y,
+                    );
+                }
             }
-
             if self.player_vx.abs() >= self.player_vy.abs() {
                 self.player_facing = if self.player_vx >= 0.0 {
                     Dir::East

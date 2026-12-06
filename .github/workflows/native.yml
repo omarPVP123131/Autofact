@@ -73,6 +73,8 @@ jobs:
           xvfb-run -a --server-args="-screen 0 1920x1440x24" env AUTOFACT_TEST_OUTPUT=pruebas-nativas/focus-gl LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_focus.py
       - name: Two native LAN processes with discovery and local-save isolation
         run: xvfb-run -a --server-args="-screen 0 2400x1100x24" env AUTOFACT_TEST_CPU=1 LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_lan.py
+      - name: LAN clock authority and guest input before host acknowledgement
+        run: xvfb-run -a --server-args="-screen 0 2400x1200x24" env AUTOFACT_TEST_CPU=1 LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_lan_responsiveness.py
       - name: Engineer first-person camera with existing look controls
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env AUTOFACT_TEST_OUTPUT=pruebas-nativas/first-person LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_first_person.py
       - name: Native modal, camera and resize input ownership

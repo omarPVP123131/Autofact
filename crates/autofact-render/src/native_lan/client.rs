@@ -3,6 +3,7 @@ use super::*;
 impl NativeLan {
     pub(super) fn client_packet(&mut self, s: &mut Session, p: Packet) -> Result<(), String> {
         match p {
+            Packet::Live(state) if self.ready => self.receive_live(s, state),
             Packet::Hello(v) if v == VERSION && !self.ready => {
                 self.ready = true;
                 self.status = "LAN · Recuperando mundo · esperando réplica válida".into();
@@ -104,29 +105,7 @@ impl NativeLan {
         }
     }
     pub(super) fn send_client(&mut self, s: &mut Session, input: &FrameInput) {
-        // Camera-relative controls are transformed to world axes before transmission.
-        if self.last_send.elapsed() >= Duration::from_millis(40) {
-            let (mut x, mut y) = if s.remote_engineer.is_some() {
-                (input.move_x, input.move_y)
-            } else {
-                (0., 0.)
-            };
-            if s.cam.projection == crate::Projection::Orbit3D {
-                let (sin, cos) = s.cam.yaw.sin_cos();
-                (x, y) = (x * cos - y * sin, x * sin + y * cos);
-            }
-            let len = x.hypot(y).max(1.);
-            self.seq = self.seq.wrapping_add(1);
-            if self.peer.as_ref().is_some_and(|p| {
-                p.send(Packet::Move {
-                    seq: self.seq,
-                    x: x / len,
-                    y: y / len,
-                })
-            }) {
-                self.last_send = Instant::now()
-            }
-        }
+        self.predict_and_send(s, input);
         let commands = std::mem::take(&mut s.lan_commands);
         if s.remote_engineer.is_none() {
             for c in commands {

@@ -469,6 +469,17 @@ impl DesktopUi {
             .unwrap_or("null".into());
         let tail = text.rfind('}').unwrap();
         text.insert_str(tail, &format!(",\"hovered_machine_signal\":{signal}"));
+        let tail = text.rfind('}').unwrap();
+        text.insert_str(
+            tail,
+            &format!(
+                ",\"solar\":{{\"mode\":{},\"phase\":{},\"night\":{},\"sim_time\":{}}}",
+                s.solar_mode.code(),
+                s.solar_phase,
+                s.night_mode,
+                s.sim_time
+            ),
+        );
         let path = std::path::Path::new(&dir);
         if let Err(e) = std::fs::create_dir_all(path).and_then(|_| {
             crate::native_storage::write_atomic_bytes(&path.join("state.json"), text.as_bytes())

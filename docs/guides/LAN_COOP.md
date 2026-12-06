@@ -2,7 +2,7 @@
 
 ## Jugar
 
-El protocolo actual es **LAN v8**, incompatible con v1/v2/v3/v4/v5/v6/v7. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
+El protocolo actual es **LAN v9**, incompatible con v1/v2/v3/v4/v5/v6/v7/v8. Usar **la misma compilación** en ambos equipos y la misma red local de confianza.
 No se necesitan cuenta, servidor externo, navegador ni servicios de Internet.
 El transporte de este MVP es IPv4, sin cifrado ni autenticación: **no abrir los
 puertos al exterior ni reenviarlos en el router**. No usarlo en una red pública.
@@ -130,7 +130,7 @@ No incluye música, voz, mezclador avanzado ni reconexión automática de dispos
 
 ## Límites deliberados y validación
 
-Estados de mundo a aproximadamente **10 Hz** (full o delta), movimientos enviados hasta 25 Hz,
+Estados de mundo a aproximadamente **10 Hz** (full o delta), entradas de movimiento a pasos de **20 ms** (hasta 50 Hz) y estado ligero de ingenieros/reloj hasta **25 Hz**,
 tramas limitadas a **1 MiB**, canales y buffers acotados. Una fábrica que supere el
 límite recibe un aviso con tamaño y máximo permitido antes de cerrar la conexión
 si el transporte permite entregarlo. El anfitrión sigue disponible; no se trunca ni
@@ -153,8 +153,29 @@ antes de repetirlas manualmente.
 
 El ingeniero remoto del invitado se interpola visualmente en 100 ms, por el arco
 angular corto, sin extrapolar. Saltos grandes o muestras tardías se ajustan de golpe.
-El propio ingeniero y las colisiones continúan autoritativos, sin predicción ni
-rollback. Esto añade retardo visual al remoto, no cambia la simulación.
+El ingeniero propio ahora usa **predicción local y reconciliación por ACK de movimiento**:
+no espera una réplica de fábrica para responder al teclado. Reutiliza el mismo motor
+de desplazamiento/colisiones, con pasos de 20 ms. Al llegar la posición y velocidad
+autoritativas se aplican de nuevo sólo las entradas todavía no procesadas; nunca se
+simula la fábrica, se exploran chunks ni se gastan materiales desde esa predicción.
+El anfitrión sigue decidiendo posiciones y colisiones definitivas. El historial y
+la cola del anfitrión admiten hasta 64 entradas; sin confirmaciones se limita la
+predicción, no crece indefinidamente ni se reenvían acciones de construcción.
+
+Los datos de ingenieros, ACK, pausa, hora solar, modo día/noche y tiempo visual se
+envían en una trama ligera independiente de la decodificación del mundo. Comparten
+el mismo TCP: no se promete evitar el bloqueo de un paquete grande en tránsito.
+El reloj solar lo controla el anfitrión; el invitado no puede imponer un día/noche
+local con L. Al desconectar se recupera la sesión local, incluido su reloj anterior.
+
+El presupuesto de movimiento del anfitrión reconoce hasta 500 ms de tiempo real
+por cuadro lento, con un máximo de 25 pasos por cuadro; no descarta automáticamente
+la mitad de las entradas al superar 100 ms de render. Tampoco acumula segundos de
+crédito estando inactivo. Esto evita una cola permanente de movimiento cuando las
+ventanas tienen ritmos distintos, sin autorizar velocidad ilimitada al invitado.
+No cambia el timestep de fábrica, VSync ni el límite de 60 FPS. Las correcciones de
+posición siguen pudiendo ser visibles con pérdida de conexión, cambios de
+colisiones o un equipo saturado. No es rollback de la simulación compartida.
 
 Sistema muestra bytes TCP reales por segundo, presión de cola, tamaño de mundo,
 conteos full/delta y tiempos de serialización/aplicación. QA expone contadores

@@ -1,4 +1,4 @@
-# Tramos cooperativos de cintas · LAN v8
+# Tramos cooperativos de cintas · LAN v9
 
 ## Uso nativo, local o invitado
 
@@ -46,7 +46,7 @@ ni un sistema de deshacer**, y no promete mejora de FPS.
 
 ## Autoridad y protocolo
 
-Ambos equipos deben usar la misma compilación **v8**; se rechazan versiones anteriores.
+Ambos equipos deben usar la misma compilación **v9**; se rechazan versiones anteriores.
 El comando nuevo 11 contiene inicio, final, orientación final, orden del codo y modo
 observado. Es fijo: **29 bytes de payload de paquete Request**, más el prefijo TCP.
 No acepta una lista arbitraria de celdas, precios, inventario, saldo ni mundo del cliente.

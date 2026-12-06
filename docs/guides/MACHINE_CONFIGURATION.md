@@ -69,7 +69,7 @@ Ante corte sin ACK no hay reenvío automático; revisa el destino antes de repet
 
 Las regresiones comprueban conservación de estados dinámicos, rechazo sin mutación,
 reutilización sin origen, guardado/carga, filtros/recetas/modos válidos, cola acotada,
-réplica sin predicción, IDs locales distintos, TCP loopback, secuencia duplicada,
+réplica de fábrica sin ejecución especulativa, IDs locales distintos, TCP loopback, secuencia duplicada,
 rechazo de handshake anterior y controles desplazables/escalados.
 Son pruebas de desarrollo, no certificación de dos PC físicos ni de GPU/audio/entrada
 nativa en todas las plataformas.

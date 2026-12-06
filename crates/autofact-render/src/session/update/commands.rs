@@ -114,10 +114,14 @@ impl Session {
             };
             self.set_status(msg);
         }
-        if input.toggle_night_pressed {
+        #[cfg(not(target_arch = "wasm32"))]
+        let owns_clock = !self.lan_client;
+        #[cfg(target_arch = "wasm32")]
+        let owns_clock = true;
+        if owns_clock && input.toggle_night_pressed {
             self.cycle_solar_mode();
         }
-        if !self.paused && self.solar_mode == SolarMode::AutoCycle {
+        if owns_clock && !self.paused && self.solar_mode == SolarMode::AutoCycle {
             self.solar_phase = (self.solar_phase + dt / SOLAR_CYCLE_SECS).rem_euclid(1.0);
         }
         self.night_mode = self.solar_state().0 > 0.45;
