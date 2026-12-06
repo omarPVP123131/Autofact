@@ -42,6 +42,7 @@ mod ports;
 use ports::*;
 mod scaling;
 use scaling::*;
+mod craft_queue;
 mod guidance;
 mod inventory_compact;
 mod placement;

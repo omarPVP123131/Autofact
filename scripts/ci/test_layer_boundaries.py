@@ -29,6 +29,8 @@ class Boundaries(unittest.TestCase):
         (self.root/'crates/autofact-render/src/desktop/inspector_navigation.rs').write_text('use autofact_net::Packet;');self.assertTrue(layers.validate(self.root))
     def test_machine_signal_cannot_import_transport(self):
         (self.root/'crates/autofact-render/src/machine_signal.rs').write_text('use autofact_net::Packet;');self.assertTrue(layers.validate(self.root))
+    def test_inventory_queue_cannot_import_transport(self):
+        (self.root/'crates/autofact-render/src/desktop/craft_queue.rs').write_text('use autofact_net::Packet;');self.assertTrue(layers.validate(self.root))
     def test_source_cross_dependency_rejected(self):
         (self.root/'crates/autofact-net/src/lib.rs').write_text('use autofact_core::World;');self.assertTrue(layers.validate(self.root))
 if __name__=='__main__':unittest.main()

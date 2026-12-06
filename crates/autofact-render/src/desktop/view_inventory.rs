@@ -185,7 +185,10 @@ impl DesktopUi {
             }
             self.max_scroll = ((n + 1) / 2 * 135 - (bottom - top - 63)).max(0);
         } else {
-            let mut yy = top - self.scroll;
+            self.max_scroll =
+                super::craft_queue::craft_lane_extent(s.world.hand_craft.queue.len(), bottom - top);
+            self.scroll = self.scroll.clamp(0, self.max_scroll);
+            let yy = top - self.scroll;
             for i in 0..6 {
                 let rec = HandRecipeId::from_index(i).unwrap();
                 let def = rec.def();
@@ -234,39 +237,7 @@ impl DesktopUi {
                     self.hit(a, Action::Craft(i as u8), def.name_es, count > 0);
                 }
             }
-            yy = bottom - 59;
-            c.rect(Rect::new(rx, yy, rw, 68), 0xff0a0f14, 0);
-            c.outline(Rect::new(rx, yy, rw, 68), EDGE, 0);
-            c.text("Preparando tus objetos", rx + 10, yy + 19, 12, true, MUTED);
-            if s.world.hand_craft.queue.is_empty() {
-                c.text("Sin tareas", rx + rw - 82, yy + 19, 12, true, 0xffffa52a);
-                c.text(
-                    "Elige un objeto arriba. Los pasos previos se hacen solos.",
-                    rx + 10,
-                    yy + 53,
-                    10,
-                    false,
-                    MUTED,
-                );
-            }
-            yy += 26;
-            for (i, j) in s.world.hand_craft.queue.iter().enumerate() {
-                let a = Rect::new(rx, yy + i as i32 * 38, rw, 32);
-                self.button(
-                    c,
-                    a,
-                    &format!(
-                        "{} ×{}    ·    Cancelar ✕",
-                        ITEM_NAMES[j.recipe.def().output.0.index()],
-                        j.count
-                    ),
-                    Action::Cancel(i),
-                    false,
-                    true,
-                );
-            }
-            self.max_scroll =
-                (yy + self.scroll + s.world.hand_craft.queue.len() as i32 * 38 - bottom).max(0);
+            self.inventory_craft_queue(s, c, rx, top, rw);
         }
         c.clip = None;
     }
