@@ -219,6 +219,18 @@ impl World {
 
         // Preservar cualquier ítem almacenado dentro del edificio demolido
         let mut rescued = ItemBag::new();
+        // Transit items are real inventory too. Snapshot before despawn removes
+        // the component; filters/directions/progress never create extra cargo.
+        let carried = match kind {
+            BuildKind::Belt => self.belts.get(id).and_then(|b| b.item),
+            BuildKind::Underground => self.undergrounds.get(id).and_then(|b| b.item),
+            BuildKind::Inserter => self.inserters.get(id).and_then(|b| b.held),
+            BuildKind::Splitter => self.splitters.get(id).and_then(|b| b.buffer),
+            _ => None,
+        };
+        if let Some(item) = carried {
+            rescued.add(item, 1);
+        }
         if let Some(s) = self.silos.get(id) {
             for it in ItemType::ALL {
                 rescued.add(it, s.count_of(it));
@@ -280,3 +292,7 @@ impl World {
         Some((kind, refunded))
     }
 }
+
+#[cfg(test)]
+#[path = "demolition_cargo_tests.rs"]
+mod demolition_cargo_tests;

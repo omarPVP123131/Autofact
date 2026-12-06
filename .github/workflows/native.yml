@@ -53,6 +53,8 @@ jobs:
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env AUTOFACT_TEST_CPU=1 LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_craft_queue.py
       - name: First factory from New game and contextual collection
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env AUTOFACT_TEST_CPU=1 LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_first_factory.py
+      - name: Extend a factory and rebuild a loaded belt without losing cargo
+        run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env AUTOFACT_TEST_CPU=1 LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_factory_rebuild.py
       - name: Consistent machine signals without extra panels
         run: xvfb-run -a --server-args="-screen 0 1920x1440x24" env AUTOFACT_TEST_CPU=1 LC_ALL=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 /usr/bin/python3 scripts/tests/test_native_machine_signals.py
       - name: Same-kind inspector selection without implicit configuration
